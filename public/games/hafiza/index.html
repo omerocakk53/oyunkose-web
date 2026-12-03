@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Hafıza Kartları</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 16px; background: #0b0a08; color: #efe9de;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; padding: 16px;
+  }
+  .hud { display: flex; gap: 20px; font-size: 14px; color: #a89d8d; }
+  .hud b { color: #e8a33d; }
+  .status { min-height: 20px; font-weight: 700; font-size: 15px; text-align: center; }
+  .grid { display: grid; grid-template-columns: repeat(4, minmax(58px, 76px)); gap: 10px; }
+  .card {
+    aspect-ratio: 1 / 1; border: 1px solid #2a2420; background: #141210;
+    border-radius: 8px; font-size: 30px; cursor: pointer; color: #efe9de;
+    display: flex; align-items: center; justify-content: center;
+    transition: transform .12s, background .15s, border-color .15s;
+  }
+  .card:hover { background: #241f1a; }
+  .card.flipped { background: #241f1a; border-color: #e8a33d; }
+  .card.matched { background: rgba(182,242,74,.14); border-color: #e8a33d; }
+  button.reset { border: 1px solid #2a2420; background: #141210; color: #efe9de; padding: 10px 18px; border-radius: 6px; font-weight: 700; cursor: pointer; }
+  button.reset:hover { background: #241f1a; }
+</style>
+</head>
+<body>
+  <div class="hud"><span>Hamle: <b id="moves">0</b></span><span>Çift: <b id="pairs">0</b>/8</span></div>
+  <div class="status" id="status">Kartları eşleştir!</div>
+  <div class="grid" id="grid"></div>
+  <button class="reset" id="reset">Yeniden</button>
+<script>
+  const EMOJIS = ['🍕','🚀','🎧','🐱','⚡','🎲','🌈','🍩'];
+  const gridEl = document.getElementById('grid');
+  const movesEl = document.getElementById('moves');
+  const pairsEl = document.getElementById('pairs');
+  const statusEl = document.getElementById('status');
+  let state = [];
+  let first = -1;
+  let moves = 0;
+  let lock = false;
+
+  function reportScore(v) {
+    try { parent.postMessage({ type: 'oyunkose:score', value: v }, '*'); } catch (e) {}
+  }
+
+  function init() {
+    const pool = [...EMOJIS, ...EMOJIS].sort(() => Math.random() - 0.5);
+    state = pool.map((emoji) => ({ emoji, flipped: false, matched: false }));
+    first = -1;
+    moves = 0;
+    lock = false;
+    statusEl.textContent = 'Kartları eşleştir!';
+    updateHud();
+    render();
+  }
+
+  function updateHud() {
+    movesEl.textContent = moves;
+    pairsEl.textContent = state.filter((c) => c.matched).length / 2;
+  }
+
+  function render() {
+    gridEl.innerHTML = '';
+    state.forEach((card, i) => {
+      const b = document.createElement('button');
+      const open = card.flipped || card.matched;
+      b.className = 'card' + (card.matched ? ' matched' : card.flipped ? ' flipped' : '');
+      b.textContent = open ? card.emoji : '?';
+      b.setAttribute('aria-label', 'kart ' + (i + 1));
+      b.addEventListener('click', () => flip(i));
+      gridEl.appendChild(b);
+    });
+  }
+
+  function flip(i) {
+    if (lock) return;
+    const card = state[i];
+    if (card.flipped || card.matched) return;
+    card.flipped = true;
+    if (first === -1) {
+      first = i;
+      render();
+      return;
+    }
+    const a = state[first];
+    const b = card;
+    moves++;
+    updateHud();
+    if (a.emoji === b.emoji) {
+      a.matched = true;
+      b.matched = true;
+      a.flipped = false;
+      b.flipped = false;
+      first = -1;
+      render();
+      updateHud();
+      checkWin();
+    } else {
+      lock = true;
+      render();
+      setTimeout(() => {
+        a.flipped = false;
+        b.flipped = false;
+        first = -1;
+        lock = false;
+        render();
+      }, 700);
+    }
+  }
+
+  function checkWin() {
+    if (state.every((c) => c.matched)) {
+      const score = Math.max(0, 1000 - moves * 20);
+      statusEl.textContent = 'Tebrikler! ' + moves + ' hamle — skor ' + score;
+      reportScore(score);
+    }
+  }
+
+  document.getElementById('reset').addEventListener('click', init);
+  init();
+</script>
+</body>
+</html>

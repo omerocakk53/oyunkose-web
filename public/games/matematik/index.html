@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Matematik Sprint · OyunKöşe</title>
+<link rel="stylesheet" href="/games/_shared/arcade.css" />
+<style>
+  .timebar {
+    height: 6px;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    background: #0f0d0b;
+    overflow: hidden;
+  }
+  .timebar > div {
+    height: 100%;
+    width: 100%;
+    background: var(--accent);
+    transition: width 240ms linear;
+  }
+  .quiz {
+    position: relative;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    padding: 18px;
+    overflow: hidden;
+  }
+  .question {
+    min-height: 98px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: clamp(32px, 7.5vw, 54px);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.04em;
+    color: var(--text);
+  }
+  .answers {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 9px;
+  }
+  .answer {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface-2);
+    color: var(--text);
+    font: inherit;
+    font-size: clamp(18px, 4vw, 24px);
+    font-variant-numeric: tabular-nums;
+    padding: 15px 10px;
+    cursor: pointer;
+    transition:
+      background 100ms ease,
+      border-color 100ms ease;
+  }
+  .answer:hover { background: var(--surface-3); }
+  .answer:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .answer.correct {
+    border-color: var(--success);
+    background: rgba(127, 154, 106, 0.18);
+  }
+  .answer.wrong {
+    border-color: var(--danger);
+    background: rgba(194, 91, 69, 0.18);
+  }
+  .answer:disabled { cursor: default; }
+  .overlay { border-radius: 8px; }
+  .hud .accent { color: var(--accent); }
+</style>
+</head>
+<body>
+  <div class="game">
+    <div class="hud">
+      <span>SÜRE <b id="time">60</b></span>
+      <span>SKOR <b class="accent" id="score">0</b></span>
+      <span>DOĞRU <b id="correct">0</b></span>
+    </div>
+
+    <div class="timebar" aria-hidden="true"><div id="timefill"></div></div>
+
+    <div class="quiz" id="quiz">
+      <div class="question" id="question" aria-live="polite">2 + 2</div>
+      <div class="answers" id="answers"></div>
+
+      <div class="overlay" id="overlay">
+        <h2 id="overlayTitle">Matematik Sprint</h2>
+        <p id="overlayText">60 saniyede doğru cevabı seç. Doğru cevap puan kazandırır, yanlış cevap 3 saniye kaybettirir.</p>
+        <button class="btn primary" id="start">Başla</button>
+      </div>
+    </div>
+
+    <div class="spread">
+      <span class="status" id="status" aria-live="polite">Hazır</span>
+      <span class="status"><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd></span>
+    </div>
+  </div>
+
+<script>
+  (function () {
+    const timeEl = document.getElementById('time');
+    const timefill = document.getElementById('timefill');
+    const scoreEl = document.getElementById('score');
+    const correctEl = document.getElementById('correct');
+    const questionEl = document.getElementById('question');
+    const answersEl = document.getElementById('answers');
+    const overlay = document.getElementById('overlay');
+    const overlayTitle = document.getElementById('overlayTitle');
+    const overlayText = document.getElementById('overlayText');
+    const startBtn = document.getElementById('start');
+    const statusEl = document.getElementById('status');
+
+    const DURATION = 60;
+    let time = DURATION;
+    let score = 0;
+    let correct = 0;
+    let streak = 0;
+    let timer = null;
+    let over = false;
+    let locked = false;
+    let reported = false;
+    let current = { text: '2 + 2', answer: 4 };
+    let options = [];
+
+    function report(value) {
+      try {
+        parent.postMessage({ type: 'oyunkose:score', value: Math.round(value) }, '*');
+      } catch (e) {}
+    }
+
+    function updateHud() {
+      timeEl.textContent = String(Math.max(0, time));
+      scoreEl.textContent = String(score);
+      correctEl.textContent = String(correct);
+      timefill.style.width = Math.max(0, Math.min(100, (time / DURATION) * 100)) + '%';
+    }
+
+    function makeQuestion() {
+      const operations = ['+'];
+      if (correct >= 2) operations.push('-');
+      if (correct >= 5) operations.push('×');
+      if (correct >= 11) operations.push('÷');
+
+      const op = operations[Math.floor(Math.random() * operations.length)];
+      let a;
+      let b;
+      let answer;
+
+      if (op === '+') {
+        const max = 12 + Math.min(18, correct);
+        a = 2 + Math.floor(Math.random() * max);
+        b = 2 + Math.floor(Math.random() * max);
+        answer = a + b;
+      } else if (op === '-') {
+        const max = 18 + Math.min(22, correct * 2);
+        a = 6 + Math.floor(Math.random() * max);
+        b = 1 + Math.floor(Math.random() * (a - 1));
+        answer = a - b;
+      } else if (op === '×') {
+        const max = 6 + Math.min(6, Math.floor(correct / 4));
+        a = 2 + Math.floor(Math.random() * max);
+        b = 2 + Math.floor(Math.random() * max);
+        answer = a * b;
+      } else {
+        const max = 6 + Math.min(6, Math.floor(correct / 6));
+        b = 2 + Math.floor(Math.random() * max);
+        answer = 2 + Math.floor(Math.random() * max);
+        a = b * answer;
+      }
+
+      current = { text: a + ' ' + op + ' ' + b, answer };
+      const set = new Set([answer]);
+      while (set.size < 4) {
+        const delta = Math.floor(Math.random() * 11) - 5;
+        const candidate = answer + (delta === 0 ? 7 : delta);
+        if (candidate >= 0) set.add(candidate);
+      }
+      options = Array.from(set).sort(() => Math.random() - 0.5);
+      renderQuestion();
+    }
+
+    function renderQuestion() {
+      questionEl.textContent = current.text + ' = ?';
+      answersEl.innerHTML = '';
+      options.forEach((value) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'answer';
+        button.textContent = String(value);
+        button.dataset.value = String(value);
+        button.addEventListener('click', () => choose(value, button));
+        answersEl.appendChild(button);
+      });
+      locked = false;
+    }
+
+    function choose(value, button) {
+      if (over || locked) return;
+      locked = true;
+      const buttons = Array.from(answersEl.querySelectorAll('.answer'));
+      buttons.forEach((item) => {
+        item.disabled = true;
+        if (Number(item.dataset.value) === current.answer) item.classList.add('correct');
+      });
+
+      if (value === current.answer) {
+        streak += 1;
+        score += 10 + Math.min(streak, 5) * 2;
+        correct += 1;
+        statusEl.textContent = 'Doğru · +' + (10 + Math.min(streak, 5) * 2);
+        updateHud();
+        setTimeout(() => {
+          if (!over) makeQuestion();
+        }, 260);
+      } else {
+        button.classList.add('wrong');
+        streak = 0;
+        time = Math.max(0, time - 3);
+        statusEl.textContent = 'Yanlış · 3 saniye gitti';
+        updateHud();
+        if (time <= 0) {
+          finish();
+          return;
+        }
+        setTimeout(() => {
+          if (!over) makeQuestion();
+        }, 520);
+      }
+    }
+
+    function tick() {
+      if (over) return;
+      time -= 1;
+      updateHud();
+      if (time <= 0) finish();
+    }
+
+    function start() {
+      clearInterval(timer);
+      time = DURATION;
+      score = 0;
+      correct = 0;
+      streak = 0;
+      over = false;
+      locked = false;
+      reported = false;
+      overlay.style.display = 'none';
+      statusEl.textContent = 'Başladı';
+      updateHud();
+      makeQuestion();
+      timer = setInterval(tick, 1000);
+    }
+
+    function finish() {
+      if (over) return;
+      over = true;
+      clearInterval(timer);
+      timer = null;
+      time = Math.max(0, time);
+      updateHud();
+      overlayTitle.textContent = 'Süre bitti';
+      overlayText.textContent =
+        'Skorun: ' + score + ' · Doğru cevap: ' + correct + '. Tekrar dene.';
+      startBtn.textContent = 'Tekrar oyna';
+      overlay.style.display = 'flex';
+      statusEl.textContent = 'Süre bitti';
+      answersEl.querySelectorAll('.answer').forEach((item) => {
+        item.disabled = true;
+      });
+      if (!reported) {
+        reported = true;
+        report(score);
+      }
+    }
+
+    window.addEventListener('keydown', (event) => {
+      if (event.key === ' ' || event.key === 'Enter') {
+        if (overlay.style.display !== 'none') {
+          event.preventDefault();
+          start();
+        }
+      }
+      const index = ['1', '2', '3', '4'].indexOf(event.key);
+      if (index >= 0 && !locked && !over) {
+        event.preventDefault();
+        const button = answersEl.querySelectorAll('.answer')[index];
+        if (button) button.click();
+      }
+    });
+
+    startBtn.addEventListener('click', start);
+    updateHud();
+    makeQuestion();
+  })();
+</script>
+</body>
+</html>

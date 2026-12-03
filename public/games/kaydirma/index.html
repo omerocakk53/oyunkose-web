@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Kaydırma Bulmacası · OyunKöşe</title>
+<link rel="stylesheet" href="/games/_shared/arcade.css" />
+<style>
+  .shell {
+    width: 100%;
+    max-width: 400px;
+    margin: 0 auto;
+  }
+  .board-wrap {
+    position: relative;
+  }
+  .board {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 7px;
+    padding: 9px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    touch-action: none;
+  }
+  .tile {
+    aspect-ratio: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    background: var(--surface-2);
+    color: var(--text);
+    font: inherit;
+    font-size: clamp(16px, 5.4vw, 22px);
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    transition:
+      background 100ms ease,
+      transform 100ms ease;
+  }
+  .tile:hover { background: var(--surface-3); }
+  .tile:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .tile.blank {
+    background: #0f0d0b;
+    border-color: #211c18;
+    cursor: default;
+    box-shadow: inset 2px 2px 0 rgba(0, 0, 0, 0.2);
+  }
+  .tile.blank:hover { background: #0f0d0b; }
+  .tile.movable { border-color: #3a312a; }
+  .tile.correct { color: var(--accent); }
+  .overlay { border-radius: 8px; }
+  .hud .moves { color: var(--accent); }
+</style>
+</head>
+<body>
+  <div class="game shell">
+    <div class="hud">
+      <span>HAMLE <b class="moves" id="moves">0</b></span>
+      <span>SÜRE <b id="time">0:00</b></span>
+      <span>SKOR <b id="score">2000</b></span>
+    </div>
+
+    <div class="board-wrap">
+      <div class="board" id="board" aria-label="Kaydırma bulmacası"></div>
+      <div class="overlay" id="overlay">
+        <h2 id="overlayTitle">Kaydırma Bulmacası</h2>
+        <p id="overlayText">Boş karenin yanındaki kareye dokun veya ok tuşlarıyla kaydır. Sayıları birden on beşe kadar sırala.</p>
+        <button class="btn primary" id="start">Başla</button>
+      </div>
+    </div>
+
+    <div class="spread">
+      <span class="status" id="status" aria-live="polite">Hazır</span>
+      <button class="btn ghost" id="restart" type="button">Yeniden karıştır</button>
+    </div>
+  </div>
+
+<script>
+  (function () {
+    const SIZE = 4;
+    const CELLS = SIZE * SIZE;
+    const boardEl = document.getElementById('board');
+    const overlay = document.getElementById('overlay');
+    const overlayTitle = document.getElementById('overlayTitle');
+    const overlayText = document.getElementById('overlayText');
+    const startBtn = document.getElementById('start');
+    const restartBtn = document.getElementById('restart');
+    const movesEl = document.getElementById('moves');
+    const timeEl = document.getElementById('time');
+    const scoreEl = document.getElementById('score');
+    const statusEl = document.getElementById('status');
+
+    let tiles = [];
+    let buttons = [];
+    let moves = 0;
+    let seconds = 0;
+    let timer = null;
+    let started = false;
+    let over = false;
+    let reported = false;
+    let pointerStart = null;
+    let swiped = false;
+
+    function report(value) {
+      try {
+        parent.postMessage({ type: 'oyunkose:score', value: Math.round(value) }, '*');
+      } catch (e) {}
+    }
+
+    function solved() {
+      for (let i = 0; i < CELLS - 1; i += 1) {
+        if (tiles[i] !== i + 1) return false;
+      }
+      return tiles[CELLS - 1] === 0;
+    }
+
+    function currentScore() {
+      return Math.max(0, 2000 - moves * 8 - seconds * 3);
+    }
+
+    function updateHud() {
+      movesEl.textContent = String(moves);
+      timeEl.textContent =
+        Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+      scoreEl.textContent = String(currentScore());
+    }
+
+    function blankIndex() {
+      return tiles.indexOf(0);
+    }
+
+    function canMove(direction) {
+      const blank = blankIndex();
+      const row = Math.floor(blank / SIZE);
+      const col = blank % SIZE;
+      if (direction === 'left') return col < SIZE - 1;
+      if (direction === 'right') return col > 0;
+      if (direction === 'up') return row < SIZE - 1;
+      if (direction === 'down') return row > 0;
+      return false;
+    }
+
+    function swap(a, b) {
+      const temp = tiles[a];
+      tiles[a] = tiles[b];
+      tiles[b] = temp;
+    }
+
+    function move(direction, countMove) {
+      if (over || !canMove(direction)) return;
+      const blank = blankIndex();
+      const row = Math.floor(blank / SIZE);
+      const col = blank % SIZE;
+      let target = blank;
+
+      if (direction === 'left') target = blank + 1;
+      if (direction === 'right') target = blank - 1;
+      if (direction === 'up') target = blank + SIZE;
+      if (direction === 'down') target = blank - SIZE;
+
+      swap(blank, target);
+      if (countMove !== false) {
+        moves += 1;
+        if (!started) {
+          started = true;
+          startTimer();
+        }
+        updateHud();
+        statusEl.textContent = 'Kaydırılıyor';
+        checkWin();
+      }
+      render();
+    }
+
+    function startTimer() {
+      if (timer) return;
+      timer = setInterval(() => {
+        seconds += 1;
+        updateHud();
+      }, 1000);
+    }
+
+    function checkWin() {
+      if (!solved()) return;
+      over = true;
+      clearInterval(timer);
+      timer = null;
+      const finalScore = currentScore();
+      statusEl.textContent = 'Çözüldü';
+      overlayTitle.textContent = 'Çözüldü';
+      overlayText.textContent =
+        'Skorun: ' + finalScore + ' · ' + moves + ' hamle · ' + timeEl.textContent + '.';
+      startBtn.textContent = 'Yeniden oyna';
+      overlay.style.display = 'flex';
+      if (!reported) {
+        reported = true;
+        report(finalScore);
+      }
+    }
+
+    function shuffle() {
+      tiles = Array.from({ length: CELLS }, (_, i) => (i === CELLS - 1 ? 0 : i + 1));
+      const directions = ['left', 'right', 'up', 'down'];
+
+      for (let i = 0; i < 260; i += 1) {
+        const options = directions.filter(canMove);
+        const direction = options[Math.floor(Math.random() * options.length)];
+        move(direction, false);
+      }
+
+      if (solved()) shuffle();
+    }
+
+    function newGame() {
+      clearInterval(timer);
+      timer = null;
+      moves = 0;
+      seconds = 0;
+      started = false;
+      over = false;
+      reported = false;
+      shuffle();
+      updateHud();
+      statusEl.textContent = 'Hazır';
+      overlay.style.display = 'none';
+      render();
+    }
+
+    function render() {
+      boardEl.innerHTML = '';
+      buttons = [];
+      const blank = blankIndex();
+      const blankRow = Math.floor(blank / SIZE);
+      const blankCol = blank % SIZE;
+
+      tiles.forEach((value, i) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'tile';
+        button.dataset.index = String(i);
+        button.textContent = value === 0 ? '' : String(value);
+        button.disabled = value === 0;
+        button.setAttribute(
+          'aria-label',
+          value === 0 ? 'Boş kare' : 'Kare ' + value,
+        );
+
+        if (value === 0) {
+          button.classList.add('blank');
+        } else {
+          const row = Math.floor(i / SIZE);
+          const col = i % SIZE;
+          const adjacent =
+            (Math.abs(row - blankRow) === 1 && col === blankCol) ||
+            (Math.abs(col - blankCol) === 1 && row === blankRow);
+          if (adjacent) button.classList.add('movable');
+          if (value === i + 1) button.classList.add('correct');
+        }
+
+        button.addEventListener('click', () => {
+          if (value === 0) return;
+          if (swiped) {
+            swiped = false;
+            return;
+          }
+          const row = Math.floor(i / SIZE);
+          const col = i % SIZE;
+          if (row === blankRow && Math.abs(col - blankCol) === 1) {
+            move(col < blankCol ? 'right' : 'left');
+          } else if (col === blankCol && Math.abs(row - blankRow) === 1) {
+            move(row < blankRow ? 'down' : 'up');
+          }
+        });
+
+        boardEl.appendChild(button);
+        buttons.push(button);
+      });
+    }
+
+    window.addEventListener('keydown', (event) => {
+      const map = {
+        ArrowLeft: 'left',
+        ArrowRight: 'right',
+        ArrowUp: 'up',
+        ArrowDown: 'down',
+      };
+      const direction = map[event.key];
+      if (direction) {
+        event.preventDefault();
+        move(direction);
+      }
+    });
+
+    boardEl.addEventListener('pointerdown', (event) => {
+      pointerStart = { x: event.clientX, y: event.clientY };
+      swiped = false;
+    });
+
+    boardEl.addEventListener('pointerup', (event) => {
+      if (!pointerStart) return;
+      const dx = event.clientX - pointerStart.x;
+      const dy = event.clientY - pointerStart.y;
+      pointerStart = null;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 26) return;
+      swiped = true;
+      if (Math.abs(dx) > Math.abs(dy)) {
+        move(dx > 0 ? 'right' : 'left');
+      } else {
+        move(dy > 0 ? 'down' : 'up');
+      }
+    });
+
+    startBtn.addEventListener('click', newGame);
+    restartBtn.addEventListener('click', () => {
+      newGame();
+      statusEl.textContent = 'Yeni tahta';
+    });
+
+    // A quiet solved board sits under the overlay until the first start.
+    tiles = Array.from({ length: CELLS }, (_, i) => (i === CELLS - 1 ? 0 : i + 1));
+    render();
+  })();
+</script>
+</body>
+</html>

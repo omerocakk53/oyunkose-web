@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Mayın Tarlası · OyunKöşe</title>
+<link rel="stylesheet" href="/games/_shared/arcade.css" />
+<style>
+  .shell {
+    width: 100%;
+    max-width: 410px;
+    margin: 0 auto;
+  }
+  .board-wrap {
+    position: relative;
+  }
+  .board {
+    display: grid;
+    grid-template-columns: repeat(9, 1fr);
+    gap: 3px;
+    padding: 8px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    touch-action: manipulation;
+  }
+  .cell {
+    position: relative;
+    aspect-ratio: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    background: var(--surface-2);
+    color: transparent;
+    font: inherit;
+    font-size: clamp(10px, 3.2vw, 14px);
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    transition: background 80ms ease;
+  }
+  .cell:hover { background: var(--surface-3); }
+  .cell:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+  .cell.revealed {
+    background: #0f0d0b;
+    border-color: #211c18;
+    cursor: default;
+    color: var(--muted);
+  }
+  .cell.revealed:hover { background: #0f0d0b; }
+  .cell.flagged { color: var(--accent); font-weight: 700; }
+  .cell.mine {
+    background: #2a1714;
+    border-color: #4a2822;
+    color: var(--danger);
+    font-weight: 700;
+  }
+  .cell.wrong {
+    background: #241f1a;
+    color: var(--muted);
+    text-decoration: line-through;
+  }
+  .cell.n1 { color: #d8c9a8; }
+  .cell.n2 { color: #7f9a6a; }
+  .cell.n3 { color: #e8a33d; }
+  .cell.n4 { color: #c25b45; }
+  .cell.n5 { color: #b98b6a; }
+  .cell.n6 { color: #a89d8d; }
+  .overlay { border-radius: 8px; }
+  .tools { display: flex; align-items: center; gap: 8px; }
+  .tools .btn { padding: 7px 10px; }
+</style>
+</head>
+<body>
+  <div class="game shell">
+    <div class="hud">
+      <span>MAYIN <b class="accent" id="mines">10</b></span>
+      <span>SÜRE <b id="time">0:00</b></span>
+      <span>SKOR <b id="score">0</b></span>
+    </div>
+
+    <div class="board-wrap">
+      <div class="board" id="board" role="grid" aria-label="Mayın tarlası"></div>
+      <div class="overlay" id="overlay">
+        <h2 id="overlayTitle">Mayın Tarlası</h2>
+        <p id="overlayText">İlk kare güvenli. Sayılar komşu mayınları gösterir. Sağ tık veya uzun bas ile bayrak koy.</p>
+        <button class="btn primary" id="start">Başla</button>
+      </div>
+    </div>
+
+    <div class="spread">
+      <span class="status" id="status" aria-live="polite">Hazır</span>
+      <div class="tools">
+        <button class="btn" id="flagMode" type="button" aria-pressed="false">Bayrak modu</button>
+        <button class="btn ghost" id="restart" type="button">Yeniden</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  (function () {
+    const SIZE = 9;
+    const MINES = 10;
+    const TOTAL = SIZE * SIZE;
+
+    const boardEl = document.getElementById('board');
+    const overlay = document.getElementById('overlay');
+    const overlayTitle = document.getElementById('overlayTitle');
+    const overlayText = document.getElementById('overlayText');
+    const startBtn = document.getElementById('start');
+    const restartBtn = document.getElementById('restart');
+    const flagBtn = document.getElementById('flagMode');
+    const minesEl = document.getElementById('mines');
+    const timeEl = document.getElementById('time');
+    const scoreEl = document.getElementById('score');
+    const statusEl = document.getElementById('status');
+
+    let cells = [];
+    let buttons = [];
+    let started = false;
+    let over = false;
+    let firstClick = true;
+    let flagMode = false;
+    let flags = 0;
+    let revealedSafe = 0;
+    let seconds = 0;
+    let timer = null;
+    let reported = false;
+    let pressTimer = null;
+    let longPressed = false;
+
+    function report(value) {
+      try {
+        parent.postMessage({ type: 'oyunkose:score', value: Math.round(value) }, '*');
+      } catch (e) {}
+    }
+
+    function index(row, col) {
+      return row * SIZE + col;
+    }
+
+    function neighbors(i) {
+      const row = Math.floor(i / SIZE);
+      const col = i % SIZE;
+      const out = [];
+      for (let dr = -1; dr <= 1; dr += 1) {
+        for (let dc = -1; dc <= 1; dc += 1) {
+          if (dr === 0 && dc === 0) continue;
+          const r = row + dr;
+          const c = col + dc;
+          if (r >= 0 && r < SIZE && c >= 0 && c < SIZE) out.push(index(r, c));
+        }
+      }
+      return out;
+    }
+
+    function buildBoard() {
+      boardEl.innerHTML = '';
+      buttons = [];
+      for (let i = 0; i < TOTAL; i += 1) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'cell';
+        button.dataset.index = String(i);
+        button.setAttribute('role', 'gridcell');
+        button.setAttribute('aria-label', 'Kapalı kare');
+        button.addEventListener('click', onClick);
+        button.addEventListener('contextmenu', onContextMenu);
+        button.addEventListener('pointerdown', onPointerDown);
+        button.addEventListener('pointerup', clearLongPress);
+        button.addEventListener('pointerleave', clearLongPress);
+        button.addEventListener('pointercancel', clearLongPress);
+        boardEl.appendChild(button);
+        buttons.push(button);
+      }
+    }
+
+    function reset() {
+      clearInterval(timer);
+      cells = Array.from({ length: TOTAL }, () => ({
+        mine: false,
+        count: 0,
+        revealed: false,
+        flagged: false,
+      }));
+      started = false;
+      over = false;
+      firstClick = true;
+      flagMode = false;
+      flags = 0;
+      revealedSafe = 0;
+      seconds = 0;
+      reported = false;
+      timer = null;
+      minesEl.textContent = String(MINES);
+      timeEl.textContent = '0:00';
+      scoreEl.textContent = '0';
+      statusEl.textContent = 'İlk kareye dokun';
+      flagBtn.textContent = 'Bayrak modu';
+      flagBtn.setAttribute('aria-pressed', 'false');
+      overlay.style.display = 'flex';
+      overlayTitle.textContent = 'Mayın Tarlası';
+      overlayText.textContent =
+        'İlk kare güvenli. Sayılar komşu mayınları gösterir. Sağ tık veya uzun bas ile bayrak koy.';
+      startBtn.textContent = 'Başla';
+      buildBoard();
+    }
+
+    function placeMines(safeIndex) {
+      const safe = new Set([safeIndex, ...neighbors(safeIndex)]);
+      let placed = 0;
+      while (placed < MINES) {
+        const candidate = Math.floor(Math.random() * TOTAL);
+        if (safe.has(candidate) || cells[candidate].mine) continue;
+        cells[candidate].mine = true;
+        placed += 1;
+      }
+
+      for (let i = 0; i < TOTAL; i += 1) {
+        if (cells[i].mine) continue;
+        cells[i].count = neighbors(i).filter((n) => cells[n].mine).length;
+      }
+    }
+
+    function startTimer() {
+      if (timer) return;
+      timer = setInterval(() => {
+        seconds += 1;
+        const minutes = Math.floor(seconds / 60);
+        timeEl.textContent = minutes + ':' + String(seconds % 60).padStart(2, '0');
+      }, 1000);
+    }
+
+    function currentScore() {
+      return revealedSafe * 10;
+    }
+
+    function updateScore() {
+      scoreEl.textContent = String(currentScore());
+    }
+
+    function reveal(i) {
+      if (over || cells[i].revealed || cells[i].flagged) return;
+
+      if (!started) {
+        started = true;
+        startTimer();
+      }
+
+      if (firstClick) {
+        firstClick = false;
+        placeMines(i);
+        overlay.style.display = 'none';
+        statusEl.textContent = 'Dikkatli aç';
+      }
+
+      if (cells[i].mine) {
+        lose(i);
+        return;
+      }
+
+      const queue = [i];
+      while (queue.length) {
+        const current = queue.pop();
+        const cell = cells[current];
+        if (cell.revealed || cell.flagged || cell.mine) continue;
+        cell.revealed = true;
+        revealedSafe += 1;
+        paint(current);
+        if (cell.count === 0) {
+          for (const n of neighbors(current)) {
+            if (!cells[n].revealed && !cells[n].flagged && !cells[n].mine) queue.push(n);
+          }
+        }
+      }
+
+      updateScore();
+      checkWin();
+    }
+
+    function toggleFlag(i) {
+      if (over || cells[i].revealed) return;
+      const cell = cells[i];
+      if (!cell.flagged && flags >= MINES) return;
+      cell.flagged = !cell.flagged;
+      flags += cell.flagged ? 1 : -1;
+      paint(i);
+      minesEl.textContent = String(MINES - flags);
+    }
+
+    function paint(i) {
+      const cell = cells[i];
+      const button = buttons[i];
+      button.className = 'cell';
+      button.textContent = '';
+
+      if (cell.revealed) {
+        button.classList.add('revealed');
+        button.setAttribute('aria-label', cell.count > 0 ? String(cell.count) + ' komşu mayın' : 'Boş kare');
+        if (cell.count > 0) {
+          button.textContent = String(cell.count);
+          button.classList.add('n' + cell.count);
+        }
+      } else if (cell.flagged) {
+        button.classList.add('flagged');
+        button.textContent = 'F';
+        button.setAttribute('aria-label', 'Bayraklı kare');
+      } else {
+        button.setAttribute('aria-label', 'Kapalı kare');
+      }
+    }
+
+    function lose(hitIndex) {
+      over = true;
+      clearInterval(timer);
+      timer = null;
+
+      for (let i = 0; i < TOTAL; i += 1) {
+        const cell = cells[i];
+        if (cell.mine) {
+          cell.revealed = true;
+          const button = buttons[i];
+          button.className = 'cell revealed mine';
+          button.textContent = 'X';
+          button.setAttribute('aria-label', 'Mayın');
+        } else if (cell.flagged) {
+          const button = buttons[i];
+          button.className = 'cell revealed wrong';
+          button.textContent = 'F';
+          button.setAttribute('aria-label', 'Yanlış bayrak');
+        }
+      }
+
+      buttons[hitIndex].classList.add('mine');
+      statusEl.textContent = 'Mayına bastın';
+      showEnd('Mayına bastın', 'Skorun: ' + currentScore() + ' · ' + revealedSafe + ' güvenli kare.');
+      if (!reported) {
+        reported = true;
+        report(currentScore());
+      }
+    }
+
+    function checkWin() {
+      if (revealedSafe < TOTAL - MINES) return;
+      over = true;
+      clearInterval(timer);
+      timer = null;
+      const finalScore = currentScore() + 500;
+      scoreEl.textContent = String(finalScore);
+      statusEl.textContent = 'Tarla temiz';
+      showEnd('Tarla temiz', 'Skorun: ' + finalScore + ' · Süre: ' + timeEl.textContent + '.');
+      if (!reported) {
+        reported = true;
+        report(finalScore);
+      }
+    }
+
+    function showEnd(title, text) {
+      overlayTitle.textContent = title;
+      overlayText.textContent = text;
+      startBtn.textContent = 'Tekrar oyna';
+      overlay.style.display = 'flex';
+    }
+
+    function onClick(event) {
+      if (longPressed) {
+        longPressed = false;
+        return;
+      }
+      const i = Number(event.currentTarget.dataset.index);
+      if (flagMode) toggleFlag(i);
+      else reveal(i);
+    }
+
+    function onContextMenu(event) {
+      event.preventDefault();
+      toggleFlag(Number(event.currentTarget.dataset.index));
+    }
+
+    function onPointerDown(event) {
+      if (event.pointerType === 'mouse') return;
+      longPressed = false;
+      const i = Number(event.currentTarget.dataset.index);
+      pressTimer = setTimeout(() => {
+        longPressed = true;
+        toggleFlag(i);
+      }, 480);
+    }
+
+    function clearLongPress() {
+      if (pressTimer) {
+        clearTimeout(pressTimer);
+        pressTimer = null;
+      }
+    }
+
+    startBtn.addEventListener('click', () => {
+      if (over || !started) {
+        reset();
+        overlay.style.display = 'none';
+      } else {
+        reset();
+      }
+    });
+
+    restartBtn.addEventListener('click', reset);
+
+    flagBtn.addEventListener('click', () => {
+      flagMode = !flagMode;
+      flagBtn.textContent = flagMode ? 'Açma modu' : 'Bayrak modu';
+      flagBtn.setAttribute('aria-pressed', String(flagMode));
+      statusEl.textContent = flagMode ? 'Bayrak modu açık' : 'Açma modu açık';
+    });
+
+    reset();
+  })();
+</script>
+</body>
+</html>

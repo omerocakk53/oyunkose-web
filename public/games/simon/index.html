@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Simon · OyunKöşe</title>
+<link rel="stylesheet" href="/games/_shared/arcade.css" />
+<style>
+  .shell {
+    width: 100%;
+    max-width: 390px;
+    margin: 0 auto;
+  }
+  .board-wrap {
+    position: relative;
+    margin-top: 2px;
+  }
+  .board {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    padding: 10px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+  }
+  .pad {
+    position: relative;
+    aspect-ratio: 1;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0;
+    cursor: pointer;
+    opacity: 0.5;
+    transition:
+      opacity 100ms ease,
+      transform 100ms ease;
+    touch-action: manipulation;
+  }
+  .pad::after {
+    content: "";
+    position: absolute;
+    inset: 9px;
+    border: 1px solid rgba(11, 10, 8, 0.24);
+    border-radius: 5px;
+  }
+  .pad span {
+    position: absolute;
+    left: 12px;
+    bottom: 9px;
+    z-index: 1;
+    font-size: 10px;
+    color: rgba(11, 10, 8, 0.66);
+  }
+  .pad[data-color="0"] { background: #e8a33d; }
+  .pad[data-color="1"] { background: #c25b45; }
+  .pad[data-color="2"] { background: #7f9a6a; }
+  .pad[data-color="3"] { background: #d8c9a8; }
+  .pad.active {
+    opacity: 1;
+    transform: translateY(-2px);
+    box-shadow: 3px 3px 0 0 rgba(232, 163, 61, 0.24);
+  }
+  .pad:disabled { cursor: default; }
+  .pad:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .overlay { border-radius: 10px; }
+  .hud .turn { color: var(--accent); }
+</style>
+</head>
+<body>
+  <div class="game shell">
+    <div class="hud">
+      <span>SKOR <b class="accent" id="score">0</b></span>
+      <span>TUR <b class="turn" id="round">0</b></span>
+      <button class="btn ghost" id="sound" type="button" aria-pressed="true">Ses açık</button>
+    </div>
+
+    <div class="board-wrap">
+      <div class="board" id="board">
+        <button class="pad" type="button" data-color="0" aria-label="Amber"><span>1</span></button>
+        <button class="pad" type="button" data-color="1" aria-label="Kiremit"><span>2</span></button>
+        <button class="pad" type="button" data-color="2" aria-label="Adaçayı"><span>3</span></button>
+        <button class="pad" type="button" data-color="3" aria-label="Krem"><span>4</span></button>
+      </div>
+
+      <div class="overlay" id="overlay">
+        <h2 id="overlayTitle">Simon</h2>
+        <p id="overlayText">Renkler sırayla yanacak. Aynı sırayla dokun. Her turda dizi bir adım uzar.</p>
+        <button class="btn primary" id="start">Başla</button>
+      </div>
+    </div>
+
+    <div class="spread">
+      <span class="status" id="status" aria-live="polite">Hazır</span>
+      <span class="status"><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd></span>
+    </div>
+  </div>
+
+<script>
+  (function () {
+    const pads = Array.from(document.querySelectorAll('.pad'));
+    const overlay = document.getElementById('overlay');
+    const overlayTitle = document.getElementById('overlayTitle');
+    const overlayText = document.getElementById('overlayText');
+    const startBtn = document.getElementById('start');
+    const scoreEl = document.getElementById('score');
+    const roundEl = document.getElementById('round');
+    const statusEl = document.getElementById('status');
+    const soundBtn = document.getElementById('sound');
+
+    const tones = [329.63, 261.63, 196.0, 146.83];
+    let sequence = [];
+    let inputIndex = 0;
+    let score = 0;
+    let round = 0;
+    let accepting = false;
+    let playing = false;
+    let runId = 0;
+    let reported = false;
+    let soundOn = true;
+    let audioContext = null;
+
+    function report(value) {
+      try {
+        parent.postMessage({ type: 'oyunkose:score', value: Math.round(value) }, '*');
+      } catch (e) {}
+    }
+
+    function ensureAudio() {
+      if (!soundOn) return;
+      if (!audioContext) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) audioContext = new AudioCtx();
+      }
+      if (audioContext && audioContext.state === 'suspended') audioContext.resume();
+    }
+
+    function tone(index, duration) {
+      if (!soundOn) return;
+      ensureAudio();
+      if (!audioContext) return;
+      const oscillator = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+      oscillator.type = 'square';
+      oscillator.frequency.value = tones[index] || 220;
+      gain.gain.setValueAtTime(0.0001, audioContext.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.07, audioContext.currentTime + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, audioContext.currentTime + duration / 1000);
+      oscillator.connect(gain);
+      gain.connect(audioContext.destination);
+      oscillator.start();
+      oscillator.stop(audioContext.currentTime + duration / 1000 + 0.02);
+    }
+
+    function sleep(ms) {
+      return new Promise((resolve) => setTimeout(resolve, ms));
+    }
+
+    function flash(index, duration) {
+      const pad = pads[index];
+      pad.classList.add('active');
+      tone(index, duration);
+      setTimeout(() => pad.classList.remove('active'), duration);
+    }
+
+    async function playSequence(id) {
+      playing = true;
+      accepting = false;
+      statusEl.textContent = 'İzle';
+      const onTime = Math.max(220, 470 - round * 18);
+      const offTime = 150;
+
+      for (const index of sequence) {
+        if (id !== runId) return;
+        flash(index, onTime);
+        await sleep(onTime + offTime);
+      }
+
+      if (id !== runId) return;
+      playing = false;
+      accepting = true;
+      inputIndex = 0;
+      statusEl.textContent = 'Sıra sende';
+    }
+
+    function startGame() {
+      runId += 1;
+      sequence = [Math.floor(Math.random() * 4), Math.floor(Math.random() * 4)];
+      inputIndex = 0;
+      score = 0;
+      round = 1;
+      reported = false;
+      accepting = false;
+      playing = false;
+      scoreEl.textContent = '0';
+      roundEl.textContent = '1';
+      overlay.style.display = 'none';
+      ensureAudio();
+      const id = runId;
+      setTimeout(() => playSequence(id), 280);
+    }
+
+    function nextRound() {
+      round += 1;
+      roundEl.textContent = String(round);
+      sequence.push(Math.floor(Math.random() * 4));
+      const id = runId;
+      setTimeout(() => playSequence(id), 420);
+    }
+
+    function fail() {
+      if (reported) return;
+      reported = true;
+      accepting = false;
+      playing = false;
+      runId += 1;
+      overlayTitle.textContent = 'Dizi bitti';
+      overlayText.textContent =
+        'Skorun: ' + score + ' · Ulaştığın tur: ' + round + '. Tekrar dene.';
+      startBtn.textContent = 'Tekrar oyna';
+      overlay.style.display = 'flex';
+      statusEl.textContent = 'Yanlış renk';
+      report(score);
+    }
+
+    function press(index) {
+      if (!accepting || playing) return;
+      flash(index, 180);
+
+      if (sequence[inputIndex] !== index) {
+        setTimeout(fail, 220);
+        return;
+      }
+
+      inputIndex += 1;
+      score += 10;
+      scoreEl.textContent = String(score);
+
+      if (inputIndex >= sequence.length) {
+        accepting = false;
+        statusEl.textContent = 'Doğru';
+        nextRound();
+      }
+    }
+
+    pads.forEach((pad, index) => {
+      pad.addEventListener('click', () => press(index));
+    });
+
+    window.addEventListener('keydown', (event) => {
+      const index = ['1', '2', '3', '4'].indexOf(event.key);
+      if (index >= 0) {
+        event.preventDefault();
+        press(index);
+      }
+      if (event.key === ' ' || event.key === 'Enter') {
+        if (overlay.style.display !== 'none') {
+          event.preventDefault();
+          startGame();
+        }
+      }
+    });
+
+    soundBtn.addEventListener('click', () => {
+      soundOn = !soundOn;
+      soundBtn.textContent = soundOn ? 'Ses açık' : 'Ses kapalı';
+      soundBtn.setAttribute('aria-pressed', String(soundOn));
+    });
+
+    startBtn.addEventListener('click', startGame);
+  })();
+</script>
+</body>
+</html>

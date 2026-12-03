@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Pong · OyunKöşe</title>
+<link rel="stylesheet" href="/games/_shared/arcade.css" />
+<style>
+  .arena {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg);
+    touch-action: none;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    image-rendering: pixelated;
+  }
+  .hud b { color: var(--text); }
+  .hud .you { color: var(--accent); }
+  .legend {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 10px;
+    color: var(--muted);
+  }
+</style>
+</head>
+<body>
+  <div class="game">
+    <div class="hud">
+      <span>SEN <b class="you" id="ps">0</b></span>
+      <span>İLK 7 PUAN</span>
+      <span>BİLGİSAYAR <b id="cs">0</b></span>
+    </div>
+
+    <div class="arena" id="arena">
+      <canvas id="c" width="800" height="500" aria-label="Pong oyun alanı"></canvas>
+      <div class="overlay" id="overlay">
+        <h2 id="overlayTitle">Pong</h2>
+        <p id="overlayText">Fareyi, parmağını veya yön tuşlarını kullan. Raket topu karşılamak için hizalanır.</p>
+        <button class="btn primary" id="start">Başla</button>
+      </div>
+    </div>
+
+    <div class="legend">
+      <span><kbd>Fare</kbd> / <kbd>↑</kbd> <kbd>↓</kbd></span>
+      <span id="status" class="status" aria-live="polite">Hazır</span>
+    </div>
+  </div>
+
+<script>
+  (function () {
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const arena = document.getElementById('arena');
+    const overlay = document.getElementById('overlay');
+    const overlayTitle = document.getElementById('overlayTitle');
+    const overlayText = document.getElementById('overlayText');
+    const startBtn = document.getElementById('start');
+    const psEl = document.getElementById('ps');
+    const csEl = document.getElementById('cs');
+    const statusEl = document.getElementById('status');
+
+    const W = canvas.width;
+    const H = canvas.height;
+    const PADDLE_W = 12;
+    const PADDLE_H = 86;
+    const BALL = 12;
+    const WIN = 7;
+
+    let running = false;
+    let ended = false;
+    let lastTime = 0;
+    let playerScore = 0;
+    let aiScore = 0;
+    let rally = 0;
+    let longestRally = 0;
+    let reported = false;
+
+    const player = { x: 28, y: H / 2 - PADDLE_H / 2, target: H / 2 };
+    const ai = { x: W - 28 - PADDLE_W, y: H / 2 - PADDLE_H / 2 };
+    const ball = { x: W / 2, y: H / 2, vx: 0, vy: 0, speed: 330 };
+
+    function report(value) {
+      try {
+        parent.postMessage({ type: 'oyunkose:score', value: Math.round(value) }, '*');
+      } catch (e) {}
+    }
+
+    function resetBall(direction) {
+      ball.x = W / 2;
+      ball.y = H / 2;
+      const angle = (Math.random() * 0.7 - 0.35);
+      ball.vx = Math.cos(angle) * ball.speed * direction;
+      ball.vy = Math.sin(angle) * ball.speed;
+      rally = 0;
+    }
+
+    function resetGame() {
+      playerScore = 0;
+      aiScore = 0;
+      longestRally = 0;
+      reported = false;
+      ended = false;
+      running = false;
+      player.y = H / 2 - PADDLE_H / 2;
+      player.target = H / 2;
+      ai.y = H / 2 - PADDLE_H / 2;
+      ball.speed = 330;
+      psEl.textContent = '0';
+      csEl.textContent = '0';
+      resetBall(Math.random() < 0.5 ? 1 : -1);
+      draw();
+    }
+
+    function startGame() {
+      resetGame();
+      running = true;
+      overlay.style.display = 'none';
+      statusEl.textContent = 'Oynanıyor';
+      lastTime = performance.now();
+      requestAnimationFrame(loop);
+    }
+
+    function finishGame() {
+      running = false;
+      ended = true;
+      const won = playerScore > aiScore;
+      const score = playerScore * 100 + longestRally;
+      overlayTitle.textContent = won ? 'Kazandın' : 'Bilgisayar kazandı';
+      overlayText.textContent = 'Skorun: ' + score + ' · En uzun ralli: ' + longestRally + ' vuruş.';
+      startBtn.textContent = 'Tekrar oyna';
+      overlay.style.display = 'flex';
+      statusEl.textContent = won ? 'Maç kazanıldı' : 'Maç kaybedildi';
+      if (!reported) {
+        reported = true;
+        report(score);
+      }
+    }
+
+    function loop(now) {
+      if (!running) return;
+      const dt = Math.min(0.033, (now - lastTime) / 1000 || 0);
+      lastTime = now;
+      update(dt);
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    function update(dt) {
+      // Player paddle follows the pointer target with a cap, so keyboard play feels equal.
+      const playerSpeed = 680;
+      const center = player.y + PADDLE_H / 2;
+      const diff = player.target - center;
+      player.y += Math.max(-playerSpeed * dt, Math.min(playerSpeed * dt, diff));
+      player.y = Math.max(0, Math.min(H - PADDLE_H, player.y));
+
+      // AI tracks the ball with a little error and slows when the ball moves away.
+      const aiCenter = ai.y + PADDLE_H / 2;
+      const ballAhead = ball.vx > 0;
+      const aiTarget = ballAhead ? ball.y : H / 2 + Math.sin(performance.now() / 900) * 60;
+      const aiSpeed = ballAhead ? 300 : 150;
+      const aiDiff = aiTarget - aiCenter;
+      ai.y += Math.max(-aiSpeed * dt, Math.min(aiSpeed * dt, aiDiff));
+      ai.y = Math.max(0, Math.min(H - PADDLE_H, ai.y));
+
+      ball.x += ball.vx * dt;
+      ball.y += ball.vy * dt;
+
+      if (ball.y <= BALL / 2) {
+        ball.y = BALL / 2;
+        ball.vy = Math.abs(ball.vy);
+      }
+      if (ball.y >= H - BALL / 2) {
+        ball.y = H - BALL / 2;
+        ball.vy = -Math.abs(ball.vy);
+      }
+
+      // Player paddle collision.
+      if (
+        ball.vx < 0 &&
+        ball.x - BALL / 2 <= player.x + PADDLE_W &&
+        ball.x + BALL / 2 >= player.x &&
+        ball.y + BALL / 2 >= player.y &&
+        ball.y - BALL / 2 <= player.y + PADDLE_H
+      ) {
+        hitPaddle(player, 1);
+      }
+
+      // AI paddle collision.
+      if (
+        ball.vx > 0 &&
+        ball.x + BALL / 2 >= ai.x &&
+        ball.x - BALL / 2 <= ai.x + PADDLE_W &&
+        ball.y + BALL / 2 >= ai.y &&
+        ball.y - BALL / 2 <= ai.y + PADDLE_H
+      ) {
+        hitPaddle(ai, -1);
+      }
+
+      if (ball.x < -BALL) {
+        aiScore += 1;
+        csEl.textContent = String(aiScore);
+        if (aiScore >= WIN) return finishGame();
+        resetBall(1);
+      }
+
+      if (ball.x > W + BALL) {
+        playerScore += 1;
+        psEl.textContent = String(playerScore);
+        if (playerScore >= WIN) return finishGame();
+        resetBall(-1);
+      }
+    }
+
+    function hitPaddle(paddle, direction) {
+      ball.x = direction > 0 ? paddle.x + PADDLE_W + BALL / 2 : paddle.x - BALL / 2;
+      const relative = (ball.y - (paddle.y + PADDLE_H / 2)) / (PADDLE_H / 2);
+      const angle = Math.max(-1, Math.min(1, relative)) * 1.02;
+      ball.speed = Math.min(720, ball.speed + 22);
+      ball.vx = Math.cos(angle) * ball.speed * direction;
+      ball.vy = Math.sin(angle) * ball.speed;
+      rally += 1;
+      longestRally = Math.max(longestRally, rally);
+      statusEl.textContent = 'Ralli: ' + rally;
+    }
+
+    function draw() {
+      ctx.fillStyle = '#0b0a08';
+      ctx.fillRect(0, 0, W, H);
+
+      // Court lines, drawn as simple pixel dashes.
+      ctx.fillStyle = '#241f1a';
+      for (let y = 10; y < H; y += 34) {
+        ctx.fillRect(W / 2 - 2, y, 4, 20);
+      }
+      ctx.strokeStyle = '#241f1a';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(1.5, 1.5, W - 3, H - 3);
+
+      ctx.fillStyle = '#e8a33d';
+      ctx.fillRect(player.x, player.y, PADDLE_W, PADDLE_H);
+
+      ctx.fillStyle = '#d8c9a8';
+      ctx.fillRect(ai.x, ai.y, PADDLE_W, PADDLE_H);
+
+      ctx.fillStyle = '#efe9de';
+      ctx.fillRect(ball.x - BALL / 2, ball.y - BALL / 2, BALL, BALL);
+    }
+
+    function setPointer(event) {
+      const rect = canvas.getBoundingClientRect();
+      const y = ((event.clientY - rect.top) / rect.height) * H;
+      player.target = Math.max(PADDLE_H / 2, Math.min(H - PADDLE_H / 2, y));
+    }
+
+    canvas.addEventListener('pointermove', setPointer);
+    canvas.addEventListener('pointerdown', function (event) {
+      if (!running && !ended) startGame();
+      setPointer(event);
+    });
+
+    window.addEventListener('keydown', function (event) {
+      if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+        event.preventDefault();
+        const step = 48;
+        player.target = Math.max(
+          PADDLE_H / 2,
+          Math.min(H - PADDLE_H / 2, player.target + (event.key === 'ArrowUp' ? -step : step))
+        );
+      }
+      if ((event.key === ' ' || event.key === 'Enter') && !running) {
+        event.preventDefault();
+        startGame();
+      }
+    });
+
+    startBtn.addEventListener('click', startGame);
+    resetGame();
+  })();
+</script>
+</body>
+</html>
