@@ -54,7 +54,7 @@ flowchart LR
   P[Oyuncu] --> W[Next.js web]
   A[Yönetici] --> W
   W -->|REST / JWT| API[Fastify API]
-  API --> DB[(SQLite dev\nPostgreSQL prod)]
+  API --> DB[(SQLite dev<br/>PostgreSQL prod)]
   W -->|iframe| G[Özgün HTML5 oyunları]
   G -->|postMessage: skor| W
   W -->|skor gönderimi| API
