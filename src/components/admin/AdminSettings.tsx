@@ -29,8 +29,8 @@ const hints: Record<string, string> = {
   contact_email: "İletişim formu ve gizlilik metinlerinde kullanılır.",
   analytics_ga4_id: "G- ile başlayan GA4 ölçüm kimliği.",
   adsense_client_id: "ca-pub- ile başlayan AdSense yayıncı kimliği.",
-  h5_enabled: "H5 oyun sağlayıcısı aç/kapat (true/false).",
-  maintenance: "Bakım modu (true/false). Yayına almadan önce kapat.",
+  h5_enabled: "H5 sağlayıcısı için ayrılmış anahtar; şu an AdSense yerleşimleri kullanılıyor.",
+  maintenance: "Bakım modu (true/false). Açıkken ziyaretçilere bakım ekranı gösterilir.",
 };
 
 type FormState = { key: string; value: string };
