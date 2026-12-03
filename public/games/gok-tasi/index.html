@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Gök Taşı · OyunKöşe</title>
+<link rel="stylesheet" href="/games/_shared/arcade.css" />
+<style>
+  .stage {
+    position: relative;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    background: #090806;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    touch-action: none;
+    cursor: crosshair;
+  }
+  .overlay { border-radius: 10px; }
+  .touch {
+    display: flex;
+    gap: 10px;
+  }
+  .touch .btn { flex: 1; padding: 13px 10px; font-size: 14px; }
+  .hud .accent { color: var(--accent); }
+  .hud .lives { color: var(--accent-2); }
+  @media (hover: hover) and (pointer: fine) {
+    .touch { display: none; }
+  }
+</style>
+</head>
+<body>
+  <div class="game">
+    <div class="hud">
+      <span>SKOR <b class="accent" id="score">0</b></span>
+      <span>CAN <b class="lives" id="lives">3</b></span>
+      <span>SEVİYE <b id="level">1</b></span>
+    </div>
+
+    <div class="stage">
+      <canvas id="canvas" width="640" height="420" aria-label="Gök taşı savunma oyunu"></canvas>
+      <div class="overlay" id="overlay">
+        <h2 id="overlayTitle">Gök Taşı</h2>
+        <p id="overlayText">Gemini sağa sola sürükle. Ateş otomatik. Gök taşları aşağı ulaşmadan parçala.</p>
+        <button class="btn primary" id="start">Başla</button>
+      </div>
+    </div>
+
+    <div class="touch" aria-label="Hareket düğmeleri">
+      <button class="btn" id="left" type="button">← Sol</button>
+      <button class="btn" id="right" type="button">Sağ →</button>
+    </div>
+
+    <div class="spread">
+      <span class="status" id="status" aria-live="polite">Hazır</span>
+      <span class="status"><kbd>←</kbd> <kbd>→</kbd> veya sürükle</span>
+    </div>
+  </div>
+
+<script>
+  (function () {
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const overlay = document.getElementById('overlay');
+    const overlayTitle = document.getElementById('overlayTitle');
+    const overlayText = document.getElementById('overlayText');
+    const startBtn = document.getElementById('start');
+    const scoreEl = document.getElementById('score');
+    const livesEl = document.getElementById('lives');
+    const levelEl = document.getElementById('level');
+    const statusEl = document.getElementById('status');
+    const leftBtn = document.getElementById('left');
+    const rightBtn = document.getElementById('right');
+
+    const W = canvas.width;
+    const H = canvas.height;
+    const shipY = H - 36;
+    const stars = Array.from({ length: 52 }, () => ({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      size: Math.random() < 0.72 ? 1 : 2,
+      alpha: 0.14 + Math.random() * 0.26,
+    }));
+
+    let shipX = W / 2;
+    let targetX = W / 2;
+    let keys = { left: false, right: false };
+    let bullets = [];
+    let rocks = [];
+    let particles = [];
+    let score = 0;
+    let lives = 3;
+    let level = 1;
+    let running = false;
+    let reported = false;
+    let fireTimer = 0;
+    let spawnTimer = 0;
+    let last = 0;
+
+    function report(value) {
+      try {
+        parent.postMessage({ type: 'oyunkose:score', value: Math.round(value) }, '*');
+      } catch (e) {}
+    }
+
+    function updateHud() {
+      scoreEl.textContent = String(score);
+      livesEl.textContent = String(lives);
+      levelEl.textContent = String(level);
+    }
+
+    function reset() {
+      bullets = [];
+      rocks = [];
+      particles = [];
+      shipX = W / 2;
+      targetX = W / 2;
+      score = 0;
+      lives = 3;
+      level = 1;
+      fireTimer = 0;
+      spawnTimer = 0;
+      reported = false;
+      running = true;
+      overlay.style.display = 'none';
+      statusEl.textContent = 'Savunma başladı';
+      updateHud();
+    }
+
+    function finish() {
+      if (!running) return;
+      running = false;
+      if (!reported) {
+        reported = true;
+        report(score);
+      }
+      overlayTitle.textContent = 'Gemi düştü';
+      overlayText.textContent = 'Skorun: ' + score + '. ' + level + '. seviyeye ulaştın. Tekrar dene.';
+      startBtn.textContent = 'Tekrar oyna';
+      overlay.style.display = 'flex';
+      statusEl.textContent = 'Oyun bitti';
+    }
+
+    function spawnRock() {
+      const radius = 11 + Math.random() * 20;
+      rocks.push({
+        x: radius + Math.random() * (W - radius * 2),
+        y: -radius - 8,
+        vx: (Math.random() - 0.5) * 34,
+        vy: 52 + Math.random() * 46 + level * 5,
+        radius,
+        angle: Math.random() * Math.PI,
+        spin: (Math.random() - 0.5) * 1.1,
+        shape: Array.from({ length: 8 }, () => 0.72 + Math.random() * 0.36),
+      });
+    }
+
+    function addBurst(x, y, color, count) {
+      for (let i = 0; i < count; i += 1) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 26 + Math.random() * 100;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          life: 0.32 + Math.random() * 0.34,
+          max: 0.66,
+          color,
+          size: 1 + Math.random() * 3,
+        });
+      }
+    }
+
+    function hitRock(index) {
+      const rock = rocks[index];
+      rocks.splice(index, 1);
+      score += 10 + Math.round(20 / rock.radius);
+      level = 1 + Math.floor(score / 180);
+      addBurst(rock.x, rock.y, '#e8a33d', 12);
+      updateHud();
+    }
+
+    function loseLife(reason) {
+      if (!running) return;
+      lives -= 1;
+      updateHud();
+      addBurst(shipX, shipY, '#c25b45', 18);
+      if (lives <= 0) {
+        finish();
+      } else {
+        statusEl.textContent = reason + ' · ' + lives + ' can kaldı';
+      }
+    }
+
+    function update(dt) {
+      const direction = (keys.left ? -1 : 0) + (keys.right ? 1 : 0);
+      if (direction !== 0) targetX = shipX + direction * 260 * dt;
+      const follow = Math.min(1, dt * 12);
+      shipX += (targetX - shipX) * follow;
+      shipX = Math.max(24, Math.min(W - 24, shipX));
+      targetX = Math.max(24, Math.min(W - 24, targetX));
+
+      fireTimer -= dt;
+      if (fireTimer <= 0) {
+        bullets.push({ x: shipX, y: shipY - 18, vy: -410 });
+        fireTimer = 0.25;
+      }
+
+      spawnTimer -= dt;
+      if (spawnTimer <= 0) {
+        spawnRock();
+        const pace = Math.max(0.26, 0.82 - score * 0.0015);
+        spawnTimer = pace * (0.72 + Math.random() * 0.6);
+      }
+
+      for (let i = bullets.length - 1; i >= 0; i -= 1) {
+        bullets[i].y += bullets[i].vy * dt;
+        if (bullets[i].y < -12) bullets.splice(i, 1);
+      }
+
+      for (let i = rocks.length - 1; i >= 0; i -= 1) {
+        const rock = rocks[i];
+        rock.x += rock.vx * dt;
+        rock.y += rock.vy * dt;
+        rock.angle += rock.spin * dt;
+        if (rock.x < rock.radius || rock.x > W - rock.radius) rock.vx *= -1;
+        if (rock.y - rock.radius > H) {
+          rocks.splice(i, 1);
+          loseLife('Gök taşı kaçtı');
+          continue;
+        }
+
+        let removed = false;
+        for (let j = bullets.length - 1; j >= 0; j -= 1) {
+          const bullet = bullets[j];
+          const dx = bullet.x - rock.x;
+          const dy = bullet.y - rock.y;
+          if (dx * dx + dy * dy < Math.pow(rock.radius + 4, 2)) {
+            bullets.splice(j, 1);
+            hitRock(i);
+            removed = true;
+            break;
+          }
+        }
+        if (removed) continue;
+
+        const dx = shipX - rock.x;
+        const dy = shipY - rock.y;
+        if (dx * dx + dy * dy < Math.pow(rock.radius + 15, 2)) {
+          rocks.splice(i, 1);
+          loseLife('Çarpışma');
+        }
+      }
+
+      for (let i = particles.length - 1; i >= 0; i -= 1) {
+        const p = particles[i];
+        p.life -= dt;
+        if (p.life <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vx *= 0.97;
+        p.vy *= 0.97;
+      }
+    }
+
+    function drawStars() {
+      ctx.fillStyle = '#090806';
+      ctx.fillRect(0, 0, W, H);
+      for (const star of stars) {
+        ctx.fillStyle = 'rgba(239, 233, 222, ' + star.alpha + ')';
+        ctx.fillRect(star.x, star.y, star.size, star.size);
+      }
+      ctx.strokeStyle = 'rgba(42, 36, 32, 0.7)';
+      ctx.lineWidth = 1;
+      for (let y = 42; y < H; y += 42) {
+        ctx.beginPath();
+        ctx.moveTo(0, y + 0.5);
+        ctx.lineTo(W, y + 0.5);
+        ctx.stroke();
+      }
+    }
+
+    function drawRock(rock) {
+      ctx.save();
+      ctx.translate(rock.x, rock.y);
+      ctx.rotate(rock.angle);
+      ctx.beginPath();
+      for (let i = 0; i < rock.shape.length; i += 1) {
+        const angle = (i / rock.shape.length) * Math.PI * 2;
+        const radius = rock.radius * rock.shape[i];
+        const x = Math.cos(angle) * radius;
+        const y = Math.sin(angle) * radius;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.fillStyle = rock.radius > 22 ? '#4a4038' : '#38312b';
+      ctx.fill();
+      ctx.strokeStyle = '#6d5d4e';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-rock.radius * 0.35, -rock.radius * 0.18);
+      ctx.lineTo(rock.radius * 0.15, -rock.radius * 0.34);
+      ctx.strokeStyle = 'rgba(216, 201, 168, 0.28)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawShip() {
+      ctx.save();
+      ctx.translate(shipX, shipY);
+      ctx.beginPath();
+      ctx.moveTo(0, -20);
+      ctx.lineTo(17, 14);
+      ctx.lineTo(7, 10);
+      ctx.lineTo(0, 17);
+      ctx.lineTo(-7, 10);
+      ctx.lineTo(-17, 14);
+      ctx.closePath();
+      ctx.fillStyle = '#e8a33d';
+      ctx.fill();
+      ctx.strokeStyle = '#f0b45a';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = '#1a1408';
+      ctx.fillRect(-4, -4, 8, 11);
+      ctx.fillStyle = 'rgba(232, 163, 61, 0.55)';
+      ctx.fillRect(-4, 20, 8, 7 + Math.random() * 8);
+      ctx.restore();
+    }
+
+    function draw() {
+      drawStars();
+
+      for (const rock of rocks) drawRock(rock);
+
+      ctx.fillStyle = '#e8a33d';
+      for (const bullet of bullets) {
+        ctx.fillRect(bullet.x - 2, bullet.y - 9, 4, 12);
+      }
+
+      for (const p of particles) {
+        ctx.globalAlpha = Math.max(0, p.life / p.max);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(p.x, p.y, p.size, p.size);
+      }
+      ctx.globalAlpha = 1;
+
+      drawShip();
+
+      ctx.fillStyle = 'rgba(11, 10, 8, 0.78)';
+      ctx.fillRect(12, 12, 136, 24);
+      ctx.strokeStyle = '#2a2420';
+      ctx.strokeRect(12.5, 12.5, 135, 23);
+      ctx.fillStyle = '#a89d8d';
+      ctx.font = '11px ui-monospace, monospace';
+      ctx.fillText('OTO ATEŞ · AKTİF', 24, 28);
+    }
+
+    function loop(time) {
+      const dt = last ? Math.min(0.034, (time - last) / 1000) : 0;
+      last = time;
+      if (running) update(dt);
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    function setPointer(clientX) {
+      const rect = canvas.getBoundingClientRect();
+      const x = ((clientX - rect.left) / rect.width) * W;
+      targetX = Math.max(24, Math.min(W - 24, x));
+    }
+
+    canvas.addEventListener('pointermove', (event) => {
+      if (event.buttons === 1 || event.pointerType === 'touch') setPointer(event.clientX);
+    });
+    canvas.addEventListener('pointerdown', (event) => {
+      setPointer(event.clientX);
+    });
+
+    window.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowLeft' || event.key === 'a' || event.key === 'A') {
+        event.preventDefault();
+        keys.left = true;
+      }
+      if (event.key === 'ArrowRight' || event.key === 'd' || event.key === 'D') {
+        event.preventDefault();
+        keys.right = true;
+      }
+      if ((event.key === ' ' || event.key === 'Enter') && !running) {
+        event.preventDefault();
+        reset();
+      }
+    });
+
+    window.addEventListener('keyup', (event) => {
+      if (event.key === 'ArrowLeft' || event.key === 'a' || event.key === 'A') keys.left = false;
+      if (event.key === 'ArrowRight' || event.key === 'd' || event.key === 'D') keys.right = false;
+    });
+
+    function hold(button, key) {
+      const on = (event) => {
+        event.preventDefault();
+        keys[key] = true;
+      };
+      const off = () => { keys[key] = false; };
+      button.addEventListener('pointerdown', on);
+      button.addEventListener('pointerup', off);
+      button.addEventListener('pointercancel', off);
+      button.addEventListener('pointerleave', off);
+    }
+    hold(leftBtn, 'left');
+    hold(rightBtn, 'right');
+
+    startBtn.addEventListener('click', reset);
+    updateHud();
+    draw();
+    requestAnimationFrame(loop);
+  })();
+</script>
+</body>
+</html>
