@@ -44,7 +44,7 @@ Bu depo yalnızca **web** uygulamasını içerir. Katalog, skor, SEO ve analitik
 | Stil | Tailwind CSS + shadcn/ui |
 | Grafikler | Recharts |
 | İkonlar | lucide-react + özgün SVG |
-| Veri | `oyunkose-api` REST servisi |
+| Veri | Katalog: `oyunkose-api` + yerel fallback; skor/liderlik: API |
 | Oyunlar | Bağımsız HTML5 + Canvas 2D |
 
 ## Mimari
@@ -70,6 +70,18 @@ parent.postMessage({ type: "oyunkose:score", value: 240 }, "*");
 ```
 
 `GameFrame` bu mesajı dinler, en iyi skoru cihazda saklar ve skoru anonim olarak API'ye gönderir. Skor gönderimi başarısız olsa bile oyun deneyimi kesilmez.
+
+### Katalog akışı
+
+`src/lib/catalog.ts`, oyun ve kategori listesini `GET /api/v1/games` ve `GET /api/v1/categories` uçlarından 60 saniyelik revalidation ile okur. API kapalıysa veya yanıt vermezse `src/data/games.ts` içindeki yerel katalog devreye girer; böylece site katalogsuz kalmaz.
+
+Yönetim panelinden yapılan oyun ve kategori değişiklikleri API veritabanına yazılır; API destekli katalog sayfalarına en geç bir sonraki revalidation penceresinde yansır. Tamamen statik dağıtım tercih edilirse yayın öncesi yeni bir build alınmalıdır.
+
+### Meta, ayarlar ve yönlendirmeler
+
+`src/lib/seo.ts`, `/api/v1/seo` ucundan path bazlı başlık, açıklama, OG görseli ve `noindex` kayıtlarını okur. Sayfa metadata'sı bu kayıtlarla üretilir; kayıt yoksa sayfanın yerel başlığı ve açıklaması kullanılır. `src/middleware.ts` aynı uçtaki 301/302 yönlendirmelerini uygular.
+
+`src/lib/settings.ts`, `/api/v1/settings` ucundan site adı, kanonik site adresi, iletişim e-postası, GA4 kimliği ve AdSense yayıncı kimliğini okur. Ortam değişkenleri yalnızca API'de ilgili kayıt boşsa fallback olarak devreye girer. GA4 ve AdSense script'leri kimlik dolduğunda yüklenir; boşsa hiçbir üçüncü taraf isteği yapılmaz.
 
 ## Sayfalar
 
@@ -122,8 +134,8 @@ Web uygulaması `http://localhost:3000` adresinde açılır.
 | `NEXT_PUBLIC_SITE_URL` | `https://oyunkose.example` | Kanonik üretim adresi |
 | `NEXT_PUBLIC_API_URL` | `http://localhost:4000` | API taban adresi |
 | `NEXT_PUBLIC_CONTACT_EMAIL` | `iletisim@oyunkose.example` | İletişim adresi |
-| `NEXT_PUBLIC_GA4_ID` | boş | GA4 ölçüm kimliği; boşsa script yüklenmez |
-| `NEXT_PUBLIC_ADSENSE_CLIENT` | boş | AdSense yayıncı kimliği; boşsa reklam yüklenmez |
+| `NEXT_PUBLIC_GA4_ID` | boş | GA4 ölçüm kimliği; paneldeki değer yoksa fallback |
+| `NEXT_PUBLIC_ADSENSE_CLIENT` | boş | AdSense yayıncı kimliği; paneldeki değer yoksa fallback |
 
 ## Yönetim paneli
 
@@ -199,10 +211,14 @@ src/
     admin/           → panel bileşenleri
     ui/              → shadcn/ui bileşenleri
     GameFrame.tsx    → iframe + skor köprüsü
-  data/games.ts      → yerel katalog ve yardımcılar
+  data/games.ts      → yerel katalog, tipler ve fallback yardımcıları
   lib/
     admin-api.ts     → JWT oturumu ve API istemcisi
+    catalog.ts       → API kataloğu + yerel fallback
+    seo.ts           → panel meta kayıtları + sayfa metadata'sı
+    settings.ts      → API site ayarları + ortam fallback'i
     site.ts          → marka, firma ve ortam yapılandırması
+  middleware.ts      → panel yönlendirmelerini uygular
 public/
   games/<slug>/      → bağımsız oyun dosyaları
   games/_shared/     → ortak arcade stilleri

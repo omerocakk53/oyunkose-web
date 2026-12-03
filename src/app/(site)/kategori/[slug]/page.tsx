@@ -2,34 +2,37 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { GameCard } from "@/components/GameCard";
-import {
-  categories,
-  getCategory,
-  getGamesByCategory,
-  publishedGames,
-} from "@/data/games";
+import { getCatalog } from "@/lib/catalog";
+import { metadataFor } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 
-export function generateStaticParams() {
+export async function generateStaticParams() {
+  const { categories } = await getCatalog();
   return categories.map((category) => ({ slug: category.slug }));
 }
 
-export function generateMetadata({ params }: { params: { slug: string } }): Metadata {
-  const category = getCategory(params.slug);
+export async function generateMetadata({
+  params,
+}: {
+  params: { slug: string };
+}): Promise<Metadata> {
+  const { categories } = await getCatalog();
+  const category = categories.find((item) => item.slug === params.slug);
   if (!category) return { title: "Kategori bulunamadı" };
 
-  return {
+  return metadataFor(`/kategori/${category.slug}`, {
     title: `${category.name} oyunları`,
     description: category.description,
-    alternates: { canonical: `/kategori/${category.slug}` },
-  };
+    canonical: `/kategori/${category.slug}`,
+  });
 }
 
-export default function CategoryPage({ params }: { params: { slug: string } }) {
-  const category = getCategory(params.slug);
+export default async function CategoryPage({ params }: { params: { slug: string } }) {
+  const { games, categories } = await getCatalog();
+  const category = categories.find((item) => item.slug === params.slug);
   if (!category) notFound();
 
-  const list = getGamesByCategory(category.slug);
+  const list = games.filter((game) => game.categories.includes(category.slug));
   const otherCategories = categories.filter((item) => item.slug !== category.slug);
 
   return (
@@ -83,7 +86,7 @@ export default function CategoryPage({ params }: { params: { slug: string } }) {
             >
               {item.name}
               <span className="ml-2 font-mono text-[10px] tabular">
-                {String(publishedGames.filter((game) => game.categories.includes(item.slug)).length).padStart(2, "0")}
+                {String(games.filter((game) => game.categories.includes(item.slug)).length).padStart(2, "0")}
               </span>
             </Link>
           ))}

@@ -1,8 +1,7 @@
 import Script from "next/script";
-import { site } from "@/lib/site";
 
-export function AdSenseScript() {
-  if (!site.adsenseClient) return null;
+export function AdSenseScript({ client }: { client: string }) {
+  if (!client) return null;
 
   return (
     <Script
@@ -10,7 +9,7 @@ export function AdSenseScript() {
       strategy="afterInteractive"
       crossOrigin="anonymous"
       src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(
-        site.adsenseClient,
+        client,
       )}`}
     />
   );

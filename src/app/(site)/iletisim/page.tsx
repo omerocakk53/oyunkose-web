@@ -1,14 +1,19 @@
+import type { Metadata } from "next";
 import { Mail } from "lucide-react";
 import { ContactForm } from "@/components/ContactForm";
-import { site } from "@/lib/site";
+import { metadataFor } from "@/lib/seo";
+import { getSiteSettings } from "@/lib/settings";
 
-export const metadata = {
-  title: "İletişim",
-  description: "OyunKöşe ile iletişim: geri bildirim, hata bildirimi ve iş birliği.",
-  alternates: { canonical: "/iletisim" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return metadataFor("/iletisim", {
+    title: "İletişim",
+    description: "OyunKöşe ile iletişim: geri bildirim, hata bildirimi ve iş birliği.",
+  });
+}
 
-export default function ContactPage() {
+export default async function ContactPage() {
+  const settings = await getSiteSettings();
+
   return (
     <div className="mx-auto max-w-content px-6 py-14">
       <p className="font-mono text-[10px] text-muted-foreground">İLETİŞİM</p>
@@ -24,10 +29,10 @@ export default function ContactPage() {
             <Mail className="h-4 w-4 text-muted-foreground" strokeWidth={1.5} />
             <h2 className="mt-4 text-sm font-medium text-foreground">Doğrudan e-posta</h2>
             <a
-              href={`mailto:${site.email}`}
+              href={`mailto:${settings.contactEmail}`}
               className="mt-1 block text-sm text-primary hover:underline"
             >
-              {site.email}
+              {settings.contactEmail}
             </a>
             <p className="mt-4 text-xs leading-5 text-muted-foreground">
               Yanıt süresi genellikle 2–3 iş günüdür. Hata bildirirken tarayıcı,
@@ -52,7 +57,7 @@ export default function ContactPage() {
             Form, e-posta uygulamanı açar. Bilgiler sunucuya gönderilmez.
           </p>
           <div className="mt-6">
-            <ContactForm email={site.email} />
+            <ContactForm email={settings.contactEmail} />
           </div>
         </div>
       </div>

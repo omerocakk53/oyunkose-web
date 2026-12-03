@@ -12,26 +12,40 @@ type AdPlacement = {
   format: string;
 };
 
+type PublicSetting = {
+  key: string;
+  value: string;
+};
+
 declare global {
   interface Window {
     adsbygoogle?: unknown[];
   }
 }
 
-let placementsPromise: Promise<AdPlacement[]> | null = null;
+let adsPromise: Promise<{ placements: AdPlacement[]; clientId: string }> | null = null;
 
-function loadPlacements(): Promise<AdPlacement[]> {
-  if (!placementsPromise) {
-    placementsPromise = fetch(`${site.apiUrl}/api/v1/ads`, { cache: "no-store" })
-      .then((response) => {
-        if (!response.ok) throw new Error("ads");
-        return response.json() as Promise<{ items?: AdPlacement[] }>;
-      })
-      .then((data) => data.items ?? [])
-      .catch(() => []);
+function loadAdsData() {
+  if (!adsPromise) {
+    adsPromise = Promise.all([
+      fetch(`${site.apiUrl}/api/v1/ads`, { cache: "no-store" })
+        .then((response) => (response.ok ? response.json() : { items: [] }))
+        .then((data: { items?: AdPlacement[] }) => data.items ?? [])
+        .catch(() => []),
+      fetch(`${site.apiUrl}/api/v1/settings`, { cache: "no-store" })
+        .then((response) => (response.ok ? response.json() : { items: [] }))
+        .then((data: { items?: PublicSetting[] }) => data.items ?? [])
+        .catch(() => []),
+    ]).then(([placements, settings]) => {
+      const clientId =
+        settings.find((setting) => setting.key === "adsense_client_id")?.value.trim() ||
+        site.adsenseClient;
+
+      return { placements, clientId };
+    });
   }
 
-  return placementsPromise;
+  return adsPromise;
 }
 
 export function AdSlot({
@@ -44,13 +58,14 @@ export function AdSlot({
   format?: string;
 }) {
   const [data, setData] = useState<AdPlacement | null>(null);
+  const [clientId, setClientId] = useState(site.adsenseClient);
 
   useEffect(() => {
-    if (!site.adsenseClient) return;
-
     let alive = true;
-    loadPlacements().then((items) => {
-      if (alive) setData(items.find((item) => item.key === placement) ?? null);
+    loadAdsData().then((result) => {
+      if (!alive) return;
+      setClientId(result.clientId);
+      setData(result.placements.find((item) => item.key === placement) ?? null);
     });
 
     return () => {
@@ -59,7 +74,7 @@ export function AdSlot({
   }, [placement]);
 
   useEffect(() => {
-    if (!site.adsenseClient || !data?.slotId || data.provider !== "ADSENSE") return;
+    if (!clientId || !data?.slotId || data.provider !== "ADSENSE") return;
 
     try {
       window.adsbygoogle = window.adsbygoogle || [];
@@ -67,15 +82,15 @@ export function AdSlot({
     } catch {
       // The page never depends on ad rendering.
     }
-  }, [data]);
+  }, [clientId, data]);
 
-  if (!site.adsenseClient || !data?.slotId || data.provider !== "ADSENSE") return null;
+  if (!clientId || !data?.slotId || data.provider !== "ADSENSE") return null;
 
   return (
     <div className={cn("min-h-[90px] w-full", className)} data-ad-placement={placement}>
       <ins
         className="adsbygoogle block"
-        data-ad-client={site.adsenseClient}
+        data-ad-client={clientId}
         data-ad-slot={data.slotId}
         data-ad-format={data.format || format}
         data-full-width-responsive="true"

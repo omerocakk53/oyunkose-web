@@ -5,12 +5,20 @@ import { Shuffle } from "lucide-react";
 import { Button } from "./ui/button";
 import { publishedGames } from "@/data/games";
 
-export function RandomGameButton({ label = "Rastgele" }: { label?: string }) {
+export function RandomGameButton({
+  label = "Rastgele",
+  slugs,
+}: {
+  label?: string;
+  slugs?: string[];
+}) {
   const router = useRouter();
 
   function go() {
-    const game = publishedGames[Math.floor(Math.random() * publishedGames.length)];
-    router.push(`/oyun/${game.slug}`);
+    const list = slugs ?? publishedGames.map((game) => game.slug);
+    if (!list.length) return;
+    const slug = list[Math.floor(Math.random() * list.length)];
+    if (slug) router.push(`/oyun/${slug}`);
   }
 
   return (

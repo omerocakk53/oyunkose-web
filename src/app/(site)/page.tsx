@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -14,17 +15,11 @@ import { GameIcon } from "@/components/GameIcon";
 import { LeaderboardPreview } from "@/components/LeaderboardPreview";
 import { SectionHeading } from "@/components/SectionHeading";
 import { RandomGameButton } from "@/components/RandomGameButton";
-import {
-  categories,
-  getGame,
-  publishedGames,
-  type Game,
-} from "@/data/games";
+import type { Game } from "@/data/games";
+import { getCatalog } from "@/lib/catalog";
+import { metadataFor } from "@/lib/seo";
+import { getSiteSettings } from "@/lib/settings";
 import { site } from "@/lib/site";
-
-const featuredGames = ["yilan", "hafiza", "2048-lite", "refleks", "mayin"]
-  .map((slug) => getGame(slug))
-  .filter((game): game is Game => Boolean(game));
 
 const steps = [
   {
@@ -44,17 +39,33 @@ const steps = [
   },
 ];
 
-export default function HomePage() {
+export async function generateMetadata(): Promise<Metadata> {
+  return metadataFor("/", {
+    title: site.tagline,
+    description: site.description,
+  });
+}
+
+export default async function HomePage() {
+  const [{ games, categories }, settings] = await Promise.all([
+    getCatalog(),
+    getSiteSettings(),
+  ]);
+  const preferredFeatured = ["yilan", "hafiza", "2048-lite", "refleks", "mayin"]
+    .map((slug) => games.find((game) => game.slug === slug))
+    .filter((game): game is Game => Boolean(game));
+  const showcase = preferredFeatured.length ? preferredFeatured : games.slice(0, 5);
+
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "WebSite",
-    name: site.name,
-    url: site.url,
+    name: settings.siteName,
+    url: settings.siteUrl,
     inLanguage: "tr-TR",
     description: site.description,
     potentialAction: {
       "@type": "SearchAction",
-      target: `${site.url}/ara?q={search_term_string}`,
+      target: `${settings.siteUrl}/ara?q={search_term_string}`,
       "query-input": "required name=search_term_string",
     },
     creator: {
@@ -83,7 +94,7 @@ export default function HomePage() {
           <div className="animate-fade-up">
             <p className="inline-flex items-center gap-2 font-mono text-[11px] text-muted-foreground">
               <span className="h-1.5 w-1.5 rounded-full bg-primary" />
-              {publishedGames.length} oyun · {categories.length} kategori · üyelik yok
+              {games.length} oyun · {categories.length} kategori · üyelik yok
             </p>
 
             <h1 className="mt-6 max-w-xl text-4xl font-medium leading-[1.06] tracking-tight text-foreground sm:text-5xl lg:text-6xl">
@@ -113,7 +124,7 @@ export default function HomePage() {
               <div>
                 <dt className="font-mono text-[10px] text-muted-foreground">OYUN</dt>
                 <dd className="mt-1 font-mono text-lg tabular text-foreground">
-                  {publishedGames.length}
+                  {games.length}
                 </dd>
               </div>
               <div>
@@ -144,10 +155,12 @@ export default function HomePage() {
         />
 
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <div className="sm:col-span-2 lg:col-span-2 lg:row-span-2">
-            <GameCard game={featuredGames[0]} featured />
-          </div>
-          {featuredGames.slice(1).map((game) => (
+          {showcase[0] ? (
+            <div className="sm:col-span-2 lg:col-span-2 lg:row-span-2">
+              <GameCard game={showcase[0]} featured />
+            </div>
+          ) : null}
+          {showcase.slice(1).map((game) => (
             <GameCard key={game.slug} game={game} />
           ))}
         </div>
@@ -162,7 +175,7 @@ export default function HomePage() {
 
           <div className="mt-8 grid gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-2 lg:grid-cols-3">
             {categories.map((category) => {
-              const count = publishedGames.filter((game) =>
+              const count = games.filter((game) =>
                 game.categories.includes(category.slug),
               ).length;
 
@@ -239,7 +252,7 @@ export default function HomePage() {
                   Liderlik tablosu
                 </Link>
               </Button>
-              <RandomGameButton label="Rastgele oyna" />
+              <RandomGameButton label="Rastgele oyna" slugs={games.map((game) => game.slug)} />
             </div>
           </div>
 
@@ -255,7 +268,7 @@ export default function HomePage() {
               Oyun seçmekle uğraşma; katalogdan rastgele birini aç.
             </p>
           </div>
-          <RandomGameButton label="Rastgele oyun" />
+          <RandomGameButton label="Rastgele oyun" slugs={games.map((game) => game.slug)} />
         </div>
       </section>
     </>

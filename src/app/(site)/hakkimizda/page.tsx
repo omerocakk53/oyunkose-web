@@ -1,13 +1,16 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, BookOpen, Coffee, ShieldCheck } from "lucide-react";
+import { metadataFor } from "@/lib/seo";
 import { site } from "@/lib/site";
 
-export const metadata = {
-  title: "Hakkımızda",
-  description:
-    "OyunKöşe nedir, oyunlar nasıl üretilir, reklam ve bağımsızlık yaklaşımı nedir?",
-  alternates: { canonical: "/hakkimizda" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return metadataFor("/hakkimizda", {
+    title: "Hakkımızda",
+    description:
+      "OyunKöşe nedir, oyunlar nasıl üretilir, reklam ve bağımsızlık yaklaşımı nedir?",
+  });
+}
 
 export default function AboutPage() {
   return (

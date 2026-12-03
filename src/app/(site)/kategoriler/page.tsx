@@ -1,16 +1,21 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { GameIcon } from "@/components/GameIcon";
-import { categories, getGamesByCategory } from "@/data/games";
+import { getCatalog } from "@/lib/catalog";
+import { metadataFor } from "@/lib/seo";
 
-export const metadata = {
-  title: "Kategoriler",
-  description:
-    "OyunKöşe kategorileri: klasik, arcade, zeka, hız, bulmaca ve strateji. Oyunları türüne göre keşfet.",
-  alternates: { canonical: "/kategoriler" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return metadataFor("/kategoriler", {
+    title: "Kategoriler",
+    description:
+      "OyunKöşe kategorileri: klasik, arcade, zeka, hız, bulmaca ve strateji. Oyunları türüne göre keşfet.",
+  });
+}
 
-export default function CategoriesPage() {
+export default async function CategoriesPage() {
+  const { games, categories } = await getCatalog();
+
   return (
     <div className="mx-auto max-w-content px-6 py-14">
       <p className="font-mono text-[10px] text-muted-foreground">KEŞİF · KATEGORİLER</p>
@@ -21,7 +26,7 @@ export default function CategoriesPage() {
 
       <div className="mt-8 grid gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-2">
         {categories.map((category) => {
-          const games = getGamesByCategory(category.slug);
+          const list = games.filter((game) => game.categories.includes(category.slug));
           return (
             <Link
               key={category.slug}
@@ -33,7 +38,7 @@ export default function CategoriesPage() {
                   <GameIcon name={category.icon} className="h-4 w-4" />
                 </span>
                 <span className="font-mono text-[10px] tabular text-muted-foreground">
-                  {String(games.length).padStart(2, "0")} OYUN
+                  {String(list.length).padStart(2, "0")} OYUN
                 </span>
               </div>
 
@@ -49,7 +54,7 @@ export default function CategoriesPage() {
                   {category.description}
                 </p>
                 <p className="mt-4 truncate text-xs text-muted-foreground">
-                  {games.map((game) => game.title).join(" · ")}
+                  {list.map((game) => game.title).join(" · ")}
                 </p>
               </div>
             </Link>

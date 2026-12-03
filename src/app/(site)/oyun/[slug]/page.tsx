@@ -6,46 +6,44 @@ import { AdSlot } from "@/components/AdSlot";
 import { GameFrame } from "@/components/GameFrame";
 import { GameIcon } from "@/components/GameIcon";
 import { Badge } from "@/components/ui/badge";
-import {
-  categoryName,
-  getGame,
-  publishedGames,
-  relatedGames,
-} from "@/data/games";
-import { site } from "@/lib/site";
+import { categoryName } from "@/data/games";
+import { getCatalog, relatedGamesFrom } from "@/lib/catalog";
+import { metadataFor } from "@/lib/seo";
+import { getSiteSettings } from "@/lib/settings";
 
-export function generateStaticParams() {
-  return publishedGames.map((game) => ({ slug: game.slug }));
+export async function generateStaticParams() {
+  const { games } = await getCatalog();
+  return games.map((game) => ({ slug: game.slug }));
 }
 
-export function generateMetadata({ params }: { params: { slug: string } }): Metadata {
-  const game = getGame(params.slug);
+export async function generateMetadata({
+  params,
+}: {
+  params: { slug: string };
+}): Promise<Metadata> {
+  const { games } = await getCatalog();
+  const game = games.find((item) => item.slug === params.slug);
   if (!game) return { title: "Oyun bulunamadı" };
 
-  return {
+  return metadataFor(`/oyun/${game.slug}`, {
     title: game.title,
     description: game.description,
-    alternates: { canonical: `/oyun/${game.slug}` },
-    openGraph: {
-      title: `${game.title} — OyunKöşe`,
-      description: game.description,
-      type: "website",
-      locale: "tr_TR",
-    },
-  };
+    canonical: `/oyun/${game.slug}`,
+  });
 }
 
-export default function GamePage({ params }: { params: { slug: string } }) {
-  const game = getGame(params.slug);
+export default async function GamePage({ params }: { params: { slug: string } }) {
+  const [{ games }, settings] = await Promise.all([getCatalog(), getSiteSettings()]);
+  const game = games.find((item) => item.slug === params.slug);
   if (!game || !game.published) notFound();
 
-  const related = relatedGames(game);
+  const related = relatedGamesFrom(game, games);
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "VideoGame",
     name: game.title,
     description: game.description,
-    url: `${site.url}/oyun/${game.slug}`,
+    url: `${settings.siteUrl}/oyun/${game.slug}`,
     genre: game.categories.map(categoryName),
     gamePlatform: "Web browser",
     applicationCategory: "Game",

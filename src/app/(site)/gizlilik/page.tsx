@@ -1,14 +1,18 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import { site } from "@/lib/site";
+import { metadataFor } from "@/lib/seo";
+import { getSiteSettings } from "@/lib/settings";
 
-export const metadata = {
-  title: "Gizlilik ve çerezler",
-  description:
-    "OyunKöşe gizlilik politikası: hangi veriler işlenir, çerezler, Google AdSense ve yerel skor saklama.",
-  alternates: { canonical: "/gizlilik" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return metadataFor("/gizlilik", {
+    title: "Gizlilik ve çerezler",
+    description:
+      "OyunKöşe gizlilik politikası: hangi veriler işlenir, çerezler, Google AdSense ve yerel skor saklama.",
+  });
+}
 
-const sections = [
+function getSections(email: string) {
+  return [
   {
     title: "Hangi veriler işlenir",
     body: [
@@ -42,12 +46,16 @@ const sections = [
     title: "Haklarınız",
     body: [
       "KVKK ve GDPR kapsamında verilerinize erişme, düzeltme ve silme talebinde bulunabilirsin. Genel tabloya gönderdiğin bir skorun kaldırılmasını isteyebilirsin.",
-      `Talepler için ${site.email} adresine yazabilirsin. Yanıt süresi genellikle 30 gün içindedir.`,
+      `Talepler için ${email} adresine yazabilirsin. Yanıt süresi genellikle 30 gün içindedir.`,
     ],
   },
-];
+  ];
+}
 
-export default function PrivacyPage() {
+export default async function PrivacyPage() {
+  const settings = await getSiteSettings();
+  const sections = getSections(settings.contactEmail);
+
   return (
     <div className="mx-auto max-w-content px-6 py-14">
       <p className="font-mono text-[10px] text-muted-foreground">YASAL · GİZLİLİK</p>

@@ -1,19 +1,26 @@
 import { Nav } from "@/components/Nav";
 import { Footer } from "@/components/Footer";
 import { AdSenseScript } from "@/components/AdSenseScript";
+import { AnalyticsScript } from "@/components/AnalyticsScript";
+import { getSiteSettings } from "@/lib/settings";
 
-export default function SiteLayout({ children }: { children: React.ReactNode }) {
+export const revalidate = 60;
+
+export default async function SiteLayout({ children }: { children: React.ReactNode }) {
+  const settings = await getSiteSettings();
+
   return (
     <div className="flex min-h-screen flex-col">
-      <AdSenseScript />
+      <AdSenseScript client={settings.adsenseClient} />
+      <AnalyticsScript measurementId={settings.analyticsId} />
       <a href="#main" className="skip-link">
         İçeriğe geç
       </a>
-      <Nav />
+      <Nav siteName={settings.siteName} />
       <main id="main" className="flex-1">
         {children}
       </main>
-      <Footer />
+      <Footer siteName={settings.siteName} />
     </div>
   );
 }

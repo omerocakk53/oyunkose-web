@@ -1,25 +1,30 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { GameCard } from "@/components/GameCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { categories, searchGames } from "@/data/games";
+import { getCatalog, searchCatalog } from "@/lib/catalog";
+import { metadataFor } from "@/lib/seo";
 
-export const metadata = {
-  title: "Arama",
-  description: "OyunKöşe kataloğunda oyun ara.",
-  robots: { index: false, follow: true },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return metadataFor("/ara", {
+    title: "Arama",
+    description: "OyunKöşe kataloğunda oyun ara.",
+    noindex: true,
+  });
+}
 
-export default function SearchPage({ searchParams }: { searchParams: { q?: string } }) {
+export default async function SearchPage({ searchParams }: { searchParams: { q?: string } }) {
+  const { games, categories } = await getCatalog();
   const query = searchParams.q?.trim() ?? "";
-  const results = searchGames(query);
+  const results = searchCatalog(games, query);
 
   return (
     <div className="mx-auto max-w-content px-6 py-14">
       <p className="font-mono text-[10px] text-muted-foreground">ARAMA</p>
       <h1 className="mt-3 text-3xl font-medium tracking-tight sm:text-4xl">Oyun ara</h1>
       <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">
-        Oyun adı, kategori veya etiket yaz. Sonuçlar yazdıkça değişir.
+        Oyun adı, kategori veya etiket yaz. Sonuçlar için Enter'a bas.
       </p>
 
       <form action="/ara" className="mt-6 flex w-full max-w-lg gap-2">

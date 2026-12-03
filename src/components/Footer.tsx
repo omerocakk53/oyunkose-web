@@ -38,7 +38,7 @@ function InstagramIcon({ className }: { className?: string }) {
   );
 }
 
-export function Footer() {
+export function Footer({ siteName }: { siteName: string }) {
   return (
     <footer className="border-t border-border">
       <div className="mx-auto max-w-content px-6 py-12">
@@ -46,7 +46,7 @@ export function Footer() {
           <div className="max-w-sm">
             <Link href="/" className="flex items-center gap-2.5">
               <CornerMark className="h-6 w-6 text-primary" />
-              <span className="font-display text-lg font-medium tracking-tight">OyunKöşe</span>
+              <span className="font-display text-lg font-medium tracking-tight">{siteName}</span>
             </Link>
             <p className="mt-4 text-sm leading-6 text-muted-foreground">
               Kısa molalarda oynanan, indirme ve üyelik istemeyen tarayıcı oyunları.
@@ -122,7 +122,7 @@ export function Footer() {
             <p className="font-mono text-[10px] text-muted-foreground">TASARIM VE GELİŞTİRME</p>
             <p className="mt-1 text-sm text-foreground">{site.firm.name}</p>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              OyunKöşe'yi tasarlayıp geliştirdik. Proje ve iş birliği için ulaşabilirsin.
+              {siteName}&apos;yi tasarlayıp geliştirdik. Proje ve iş birliği için ulaşabilirsin.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -149,7 +149,7 @@ export function Footer() {
         </div>
 
         <div className="mt-6 flex flex-col gap-3 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-          <p>© {new Date().getFullYear()} OyunKöşe. Oyunlar özgün olarak geliştirilir.</p>
+          <p>© {new Date().getFullYear()} {siteName}. Oyunlar özgün olarak geliştirilir.</p>
           <p>Reklamlar içerikten sonra yüklenir. Gizlilik sayfasında ayrıntılar var.</p>
         </div>
       </div>

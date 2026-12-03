@@ -324,7 +324,12 @@ export function getCategory(slug: string) {
 }
 
 export function categoryName(slug: string) {
-  return getCategory(slug)?.name ?? slug;
+  const category = getCategory(slug);
+  if (category) return category.name;
+
+  return slug
+    .replace(/-/g, " ")
+    .replace(/\b\w/g, (letter) => letter.toLocaleUpperCase("tr"));
 }
 
 export function getGamesByCategory(slug: string) {

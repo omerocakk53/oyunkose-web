@@ -1,12 +1,15 @@
+import type { Metadata } from "next";
 import { HardDrive, ShieldCheck, Trophy } from "lucide-react";
 import { LeaderboardTable } from "@/components/LeaderboardTable";
+import { metadataFor } from "@/lib/seo";
 
-export const metadata = {
-  title: "Liderlik tablosu",
-  description:
-    "OyunKöşe genel skor tablosu. Oyun bazlı en yüksek skorlar, haftalık ve aylık sıralamalar.",
-  alternates: { canonical: "/liderlik" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return metadataFor("/liderlik", {
+    title: "Liderlik tablosu",
+    description:
+      "OyunKöşe genel skor tablosu. Oyun bazlı en yüksek skorlar, haftalık ve aylık sıralamalar.",
+  });
+}
 
 const notes = [
   {

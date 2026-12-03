@@ -1,29 +1,32 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { GameCard } from "@/components/GameCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  categories,
-  getCategory,
-  getGamesByCategory,
-  publishedGames,
-} from "@/data/games";
+import { getCatalog } from "@/lib/catalog";
+import { metadataFor } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 
-export const metadata = {
-  title: "Tüm oyunlar",
-  description:
-    "OyunKöşe kataloğundaki tüm ücretsiz tarayıcı oyunları. Klasik, arcade, zeka, hız ve bulmaca kategorileri.",
-  alternates: { canonical: "/oyunlar" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return metadataFor("/oyunlar", {
+    title: "Tüm oyunlar",
+    description:
+      "OyunKöşe kataloğundaki tüm ücretsiz tarayıcı oyunları. Klasik, arcade, zeka, hız ve bulmaca kategorileri.",
+  });
+}
 
-export default function GamesPage({
+export default async function GamesPage({
   searchParams,
 }: {
   searchParams: { kategori?: string };
 }) {
-  const active = searchParams.kategori ? getCategory(searchParams.kategori) : undefined;
-  const list = active ? getGamesByCategory(active.slug) : publishedGames;
+  const { games, categories } = await getCatalog();
+  const active = searchParams.kategori
+    ? categories.find((category) => category.slug === searchParams.kategori)
+    : undefined;
+  const list = active
+    ? games.filter((game) => game.categories.includes(active.slug))
+    : games;
 
   return (
     <div className="mx-auto max-w-content px-6 py-14">

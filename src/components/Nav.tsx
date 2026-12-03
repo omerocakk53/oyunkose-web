@@ -11,13 +11,17 @@ const links = [
   { href: "/hakkimizda", label: "Hakkında" },
 ];
 
-export function Nav() {
+export function Nav({ siteName }: { siteName: string }) {
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
       <div className="mx-auto flex h-16 max-w-content items-center gap-6 px-6">
-        <Link href="/" className="flex items-center gap-2.5" aria-label="OyunKöşe ana sayfa">
+        <Link
+          href="/"
+          className="flex items-center gap-2.5"
+          aria-label={`${siteName} ana sayfa`}
+        >
           <CornerMark className="h-6 w-6 text-primary" />
-          <span className="font-display text-lg font-medium tracking-tight">OyunKöşe</span>
+          <span className="font-display text-lg font-medium tracking-tight">{siteName}</span>
         </Link>
 
         <nav className="hidden items-center gap-1 md:flex" aria-label="Ana menü">
