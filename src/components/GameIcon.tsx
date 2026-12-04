@@ -22,7 +22,6 @@ import {
   Sigma,
   Target,
   TowerControl,
-  Truck,
   Zap,
   type LucideIcon,
 } from "lucide-react";
@@ -52,7 +51,6 @@ const iconMap: Record<string, LucideIcon> = {
   Sigma,
   Target,
   TowerControl,
-  Truck,
   Zap,
 };
 
