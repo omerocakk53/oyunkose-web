@@ -27,7 +27,7 @@ Bu depo yalnızca **web** uygulamasını içerir. Katalog, skor, SEO ve analitik
 
 ## Öne çıkanlar
 
-- **20 oyun**: 16 özgün OyunKöşe oyunu ve 4 MIT lisanslı açık kaynak uyarlama (Blok Düşürme, Mini Platform, Satranç, Dörtlü).
+- **21 oyun**: 16 özgün OyunKöşe oyunu ve 5 MIT lisanslı açık kaynak uyarlama (Blok Düşürme, Mini Platform, Satranç, Dörtlü, Zombi Sürüşü).
 - **Tek akışta oyun**: oyun sayfası, iframe içinde çalışır; skorlar `postMessage` köprüsüyle ana sayfaya ve API'ye taşınır.
 - **Halka açık 8-bit katman**: piksel tipografi, sınırlı amber vurgu, düşük yarıçaplı yüzeyler ve hareketsiz (gereksiz animasyonsuz) bir düzen.
 - **Yönetim paneli**: oyun ve kategori CRUD, skor moderasyonu, SEO kayıtları, yönlendirmeler, trafik panosu, reklam yerleşimleri, site ayarları ve denetim kaydı.
@@ -189,6 +189,7 @@ Tasarım ilkeleri [`heydamir/unslop`](https://github.com/heydamir/unslop) yakla�
 | Mini Platform (MIT) | Arcade, Klasik | Kolay | 16:9 |
 | Satranç (MIT) | Strateji, Zeka | Zor | 9:16 |
 | Dörtlü (MIT) | Klasik, Strateji | Orta | 16:9 |
+| Zombi Sürüşü (MIT) | Arcade, Hız | Orta | 16:9 |
 
 Özgün oyunlar bu proje için yazılmıştır. Açık kaynak uyarlamaların özgün geliştiricileri, kaynak adresleri, lisansları ve yapılan değişiklikler [`docs/game-sources.md`](docs/game-sources.md) ile her oyunun kendi `ATTRIBUTION.md` dosyasında yer alır. Tüm üçüncü taraf kodlar MIT lisansı altındadır; lisansı belirsiz veya kısıtlı varlıklar kullanılmaz.
 
