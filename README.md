@@ -27,7 +27,7 @@ Bu depo yalnızca **web** uygulamasını içerir. Katalog, skor, SEO ve analitik
 
 ## Öne çıkanlar
 
-- **20 oyun**: 16 özgün OyunKöşe oyunu ve 4 MIT lisanslı açık kaynak uyarlama (Blok Düşürme, Mini Platform, Satranç, Dörtlü).
+- **Oyun kataloğu sıfırlandı**: Web'den çekilen/eski oyunlar kaldırıldı. Yeni oyunlar OyunKöşe'ye özel, orijinal üretim olarak eklenecek.
 - **Tek akışta oyun**: oyun sayfası, iframe içinde çalışır; skorlar `postMessage` köprüsüyle ana sayfaya ve API'ye taşınır.
 - **Halka açık 8-bit katman**: piksel tipografi, sınırlı amber vurgu, düşük yarıçaplı yüzeyler ve hareketsiz (gereksiz animasyonsuz) bir düzen.
 - **Yönetim paneli**: oyun ve kategori CRUD, skor moderasyonu, SEO kayıtları, yönlendirmeler, trafik panosu, reklam yerleşimleri, site ayarları ve denetim kaydı.
@@ -167,30 +167,9 @@ Tasarım ilkeleri [`heydamir/unslop`](https://github.com/heydamir/unslop) yakla�
 
 ## Oyunlar
 
-| Oyun | Kategori | Zorluk | Yön |
-| --- | --- | --- | --- |
-| XOX | Klasik, Strateji | Kolay | 9:16 |
-| Hafıza Kartları | Zeka, Bulmaca | Kolay | 9:16 |
-| Yılan | Arcade, Klasik | Orta | 16:9 |
-| 2048 Lite | Zeka, Bulmaca | Orta | 9:16 |
-| Refleks | Hız | Orta | 16:9 |
-| Taş-Kâğıt-Makas | Klasik, Hız | Kolay | 16:9 |
-| Pong | Arcade, Klasik | Kolay | 16:9 |
-| Breakout | Arcade | Orta | 16:9 |
-| Simon | Zeka, Hız | Orta | 16:9 |
-| Mayın Tarlası | Zeka, Strateji | Zor | 16:9 |
-| Kaydırma Bulmacası | Bulmaca, Zeka | Orta | 9:16 |
-| Matematik Sprint | Hız, Zeka | Orta | 16:9 |
-| Gök Taşı | Arcade, Hız | Orta | 16:9 |
-| Kule | Arcade, Hız | Orta | 9:16 |
-| Zıp | Arcade, Hız | Orta | 9:16 |
-| Meyve Sepeti | Arcade, Hız | Kolay | 16:9 |
-| Blok Düşürme (MIT) | Arcade, Klasik | Orta | 9:16 |
-| Mini Platform (MIT) | Arcade, Klasik | Kolay | 16:9 |
-| Satranç (MIT) | Strateji, Zeka | Zor | 9:16 |
-| Dörtlü (MIT) | Klasik, Strateji | Orta | 16:9 |
+Katalog şu anda bilinçli olarak boşaltıldı (web'den çekilen eski oyunlar temizlendi).
+Yeni oyunlar OyunKöşe'ye özel, orijinal ve profesyonel kalite hedefiyle eklenecek.
 
-Özgün oyunlar bu proje için yazılmıştır. Açık kaynak uyarlamaların özgün geliştiricileri, kaynak adresleri, lisansları ve yapılan değişiklikler [`docs/game-sources.md`](docs/game-sources.md) ile her oyunun kendi `ATTRIBUTION.md` dosyasında yer alır. Tüm üçüncü taraf kodlar MIT lisansı altındadır; lisansı belirsiz veya kısıtlı varlıklar kullanılmaz.
 
 ## Üretim
 
