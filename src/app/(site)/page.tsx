@@ -15,7 +15,6 @@ import { GameIcon } from "@/components/GameIcon";
 import { LeaderboardPreview } from "@/components/LeaderboardPreview";
 import { SectionHeading } from "@/components/SectionHeading";
 import { RandomGameButton } from "@/components/RandomGameButton";
-import type { Game } from "@/data/games";
 import { getCatalog } from "@/lib/catalog";
 import { metadataFor } from "@/lib/seo";
 import { getSiteSettings } from "@/lib/settings";
@@ -51,10 +50,11 @@ export default async function HomePage() {
     getCatalog(),
     getSiteSettings(),
   ]);
-  const preferredFeatured = ["yilan", "hafiza", "2048-lite", "refleks", "mayin"]
-    .map((slug) => games.find((game) => game.slug === slug))
-    .filter((game): game is Game => Boolean(game));
-  const showcase = preferredFeatured.length ? preferredFeatured : games.slice(0, 5);
+  const showcase = [
+    ...games.filter((game) => game.featured),
+    ...games.filter((game) => !game.featured),
+  ].slice(0, 5);
+  const lead = showcase[0];
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -109,12 +109,21 @@ export default async function HomePage() {
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Button size="lg" className="pixel-btn gap-2" asChild>
-                <Link href="/oyun/yilan">
-                  Yılan ile başla
-                  <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
-                </Link>
-              </Button>
+              {lead ? (
+                <Button size="lg" className="pixel-btn gap-2" asChild>
+                  <Link href={`/oyun/${lead.slug}`}>
+                    {lead.title} ile başla
+                    <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
+                  </Link>
+                </Button>
+              ) : (
+                <Button size="lg" className="pixel-btn gap-2" asChild>
+                  <Link href="/oyunlar">
+                    Oyunlara göz at
+                    <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
+                  </Link>
+                </Button>
+              )}
               <Button size="lg" variant="secondary" asChild>
                 <Link href="/oyunlar">Tüm oyunlar</Link>
               </Button>
@@ -156,7 +165,13 @@ export default async function HomePage() {
 
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {showcase[0] ? (
-            <div className="sm:col-span-2 lg:col-span-2 lg:row-span-2">
+            <div
+              className={
+                showcase.length === 1
+                  ? "sm:col-span-2 lg:col-span-3"
+                  : "sm:col-span-2 lg:col-span-2 lg:row-span-2"
+              }
+            >
               <GameCard game={showcase[0]} featured />
             </div>
           ) : null}

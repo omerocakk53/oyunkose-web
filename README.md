@@ -19,7 +19,7 @@ Bu depo yalnızca **web** uygulamasını içerir. Katalog, skor, SEO ve analitik
 
 | Ana sayfa | Oyun sayfası |
 | --- | --- |
-| ![Ana sayfa](docs/home.png) | ![Yılan oyun sayfası](docs/game.png) |
+| ![Ana sayfa](docs/home.png) | ![Makasçı oyun sayfası](docs/game.png) |
 
 | Yönetim paneli |
 | --- |
@@ -27,7 +27,7 @@ Bu depo yalnızca **web** uygulamasını içerir. Katalog, skor, SEO ve analitik
 
 ## Öne çıkanlar
 
-- **Oyun kataloğu sıfırlandı**: Web'den çekilen/eski oyunlar kaldırıldı. Yeni oyunlar OyunKöşe'ye özel, orijinal üretim olarak eklenecek.
+- **Özgün retro oyunlar**: Web'den çekilen/eski oyunlar kaldırıldı. Katalog, OyunKöşe'ye özel üretimlerle yeniden kuruluyor; ilk oyun **Makasçı** (ray-makas refleks oyunu).
 - **Tek akışta oyun**: oyun sayfası, iframe içinde çalışır; skorlar `postMessage` köprüsüyle ana sayfaya ve API'ye taşınır.
 - **Halka açık 8-bit katman**: piksel tipografi, sınırlı amber vurgu, düşük yarıçaplı yüzeyler ve hareketsiz (gereksiz animasyonsuz) bir düzen.
 - **Yönetim paneli**: oyun ve kategori CRUD, skor moderasyonu, SEO kayıtları, yönlendirmeler, trafik panosu, reklam yerleşimleri, site ayarları ve denetim kaydı.
@@ -63,10 +63,10 @@ flowchart LR
 
 ### Skor köprüsü
 
-Her oyun bağımsız bir HTML dosyasıdır. Oyun bittiğinde şu mesajı gönderir:
+Her oyun bağımsız bir HTML5 oyunudur. Oyun bittiğinde şu mesajı gönderir:
 
 ```js
-parent.postMessage({ type: "oyunkose:score", value: 240 }, "*");
+parent.postMessage({ type: "oyunkose:score", value: 240 }, window.location.origin);
 ```
 
 `GameFrame` bu mesajı dinler, en iyi skoru cihazda saklar ve skoru anonim olarak API'ye gönderir. Skor gönderimi başarısız olsa bile oyun deneyimi kesilmez.
@@ -163,12 +163,17 @@ Panel modülleri:
 
 Halka açık yüzey “mahalle atari salonu” fikrine dayanır: sıcak koyu nötrler, tek amber vurgu (`#e8a33d`), düşük yarıçaplı yüzeyler, mono skorlar ve yalnızca küçük ASCII/piksel etiketlerde kullanılan Press Start 2P. Büyük gradyanlar, neon parlamalar, stok illüstrasyonlar ve gereksiz animasyonlar kullanılmaz. Yönetim paneli aynı markanın nötr, okunaklı ve yoğun veri odaklı yüzüdür.
 
-Tasarım ilkeleri [`heydamir/unslop`](https://github.com/heydamir/unslop) yaklaşımından ilham alır. Arayüz ve özgün oyunlar bu proje için yazılmıştır; açık kaynak uyarlamaların kaynak ve lisansları [`docs/game-sources.md`](docs/game-sources.md) içinde belgelenmiştir.
+Tasarım ilkeleri [`heydamir/unslop`](https://github.com/heydamir/unslop) yaklaşımından ilham alır. Arayüz ve oyunlar bu proje için yazılmıştır; kaynak ve lisans notları [`docs/game-sources.md`](docs/game-sources.md) içinde belgelenmiştir.
 
 ## Oyunlar
 
-Katalog şu anda bilinçli olarak boşaltıldı (web'den çekilen eski oyunlar temizlendi).
-Yeni oyunlar OyunKöşe'ye özel, orijinal ve profesyonel kalite hedefiyle eklenecek.
+Web'den çekilen eski oyunlar kaldırıldı. Katalog, OyunKöşe'ye özel retro oyunlarla yeniden kuruluyor.
+
+| Oyun | Tür | Durum |
+| --- | --- | --- |
+| **Makasçı** | Ray-makas refleks / arcade | Yayında (pilot) |
+
+Makasçı, `public/games/makasci/` altında bağımsız bir canvas oyunu olarak çalışır; harici oyun dosyası veya üçüncü taraf oyun varlığı içermez. Skorlar `postMessage` köprüsüyle ana sayfaya ve API'ye iletilir.
 
 
 ## Üretim
@@ -208,7 +213,6 @@ src/
   middleware.ts      → panel yönlendirmelerini uygular
 public/
   games/<slug>/      → bağımsız oyun dosyaları
-  games/_shared/     → ortak arcade stilleri
 docs/                → banner ve ekran görüntüleri
 ```
 

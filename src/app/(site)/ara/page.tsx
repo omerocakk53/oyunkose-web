@@ -31,7 +31,7 @@ export default async function SearchPage({ searchParams }: { searchParams: { q?:
         <Input
           name="q"
           defaultValue={query}
-          placeholder="Örn. yılan, hafıza, arcade"
+          placeholder="Örn. makasçı, tren, arcade"
           aria-label="Oyun ara"
           autoFocus
         />

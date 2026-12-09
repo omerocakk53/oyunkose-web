@@ -70,7 +70,28 @@ export const categories: Category[] = [
   },
 ];
 
-export const games: Game[] = [];
+export const games: Game[] = [
+  {
+    slug: "makasci",
+    title: "Makasçı",
+    tagline: "Ray makasını çevir, hızlanan treni kurtar",
+    description:
+      "Retro bir gece hattında hızlanan treni yönet. Önüne çıkan enkazdan kaçmak için makasları zamanında çevir, kömür ve altın topla, son saniye manevralarıyla kombo yap.",
+    howToPlay:
+      "Sol ve sağ ok tuşları veya A / D ile treni komşu raya geçir. Dokunmatikte ekranın soluna ya da sağına dokun. Engellere çarpmadan ilerle; kömür +10, altın +50 puan verir.",
+    tips:
+      "Altın ve kömür genelde güvenli raydadır; onları takip et. Engelin hemen önünde yaptığın manevra 'Makas' bonusu kazandırır. Kombo süresi dolmadan yeni bir toplama yap.",
+    embedPath: "/games/makasci/index.html",
+    icon: "Route",
+    difficulty: "orta",
+    orientation: "landscape",
+    featured: true,
+    published: true,
+    controls: ["Ok tuşları", "A / D", "Dokunmatik"],
+    tags: ["retro", "tren", "ray", "refleks", "arcade", "skor"],
+    categories: ["arcade", "hiz"],
+  },
+];
 
 export const publishedGames = games.filter((game) => game.published);
 

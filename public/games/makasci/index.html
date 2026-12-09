@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <title>Makasçı — OyunKöşe</title>
+    <meta
+      name="description"
+      content="Makasçı: retro ray makaslarını çevir, hızlanan treni enkazdan kurtar. OyunKöşe için özgün geliştirilen 8-bit refleks oyunu."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="style.css?v=20261209b" />
+  </head>
+  <body>
+    <div id="shell">
+      <div id="stage">
+        <canvas id="game" width="360" height="225" aria-label="Makasçı oyun alanı"></canvas>
+        <div class="crt" aria-hidden="true"></div>
+
+        <div id="topbar">
+          <button id="muteBtn" class="iconBtn" type="button" aria-label="Sesi aç veya kapat">
+            SES
+          </button>
+          <button id="pauseBtn" class="iconBtn" type="button" aria-label="Oyunu duraklat">
+            II
+          </button>
+        </div>
+
+        <div id="touch" aria-hidden="true">
+          <button id="leftBtn" class="touchBtn" type="button" aria-label="Sola geç">&#9664;</button>
+          <button id="rightBtn" class="touchBtn" type="button" aria-label="Sağa geç">&#9654;</button>
+        </div>
+
+        <section id="menu" class="overlay" aria-label="Oyun menüsü">
+          <div class="panel">
+            <p class="kicker">OYUNKÖŞE · RETRO SERİ</p>
+            <h1>MAKASÇI</h1>
+            <p class="tagline">Ray makasını çevir, treni enkazdan kurtar.</p>
+            <div class="instructions">
+              <p><b>&#9664; &#9654;</b> veya <b>A / D</b> ile ray değiştir</p>
+              <p>Dokunmatikte ekranın soluna / sağına dokun</p>
+            </div>
+            <button id="startBtn" class="btn primary" type="button">BAŞLA</button>
+            <p class="hint">Kömür +10 · Altın +50 · Son saniye makası bonus</p>
+          </div>
+        </section>
+
+        <section id="over" class="overlay hidden" aria-label="Oyun sonu">
+          <div class="panel">
+            <p class="kicker">HAT KAPANDI</p>
+            <h2>ÇARPTIN!</h2>
+            <div class="scoreRow"><span>SKOR</span><strong id="finalScore">0</strong></div>
+            <div class="scoreRow"><span>REKOR</span><strong id="finalBest">0</strong></div>
+            <p id="rankLine" class="rank">ÇIRAK MAKASÇI</p>
+            <button id="againBtn" class="btn primary" type="button">TEKRAR OYNA</button>
+          </div>
+        </section>
+
+        <section id="pause" class="overlay hidden" aria-label="Oyun duraklatıldı">
+          <div class="panel">
+            <p class="kicker">TREN BEKLEMEDE</p>
+            <h2>MOLA</h2>
+            <button id="resumeBtn" class="btn primary" type="button">DEVAM ET</button>
+            <button id="quitBtn" class="btn ghost" type="button">BAŞA DÖN</button>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <script src="makasci.js?v=20261209d"></script>
+  </body>
+</html>

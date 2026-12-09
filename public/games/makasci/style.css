@@ -1,0 +1,334 @@
+:root {
+  --ink: #f4e6cf;
+  --ink-dim: #b7a488;
+  --amber: #e8a33d;
+  --amber-hi: #ffd27a;
+  --amber-dark: #8a5a1e;
+  --line: #5a4a33;
+  --bg: #070504;
+  --panel: rgba(12, 9, 6, 0.94);
+  --danger: #d94b3a;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--bg);
+  overflow: hidden;
+  color: var(--ink);
+  font-family: "Press Start 2P", ui-monospace, "Courier New", monospace;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+#shell {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+}
+
+#stage {
+  position: relative;
+  width: min(100vw, 160vh);
+  height: min(100vh, 62.5vw);
+  overflow: hidden;
+  background: #0a0705;
+  box-shadow: inset 0 0 0 1px rgba(232, 163, 61, 0.12);
+}
+
+#game {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: #0a0705;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* CRT tarama çizgileri + hafif vinyet */
+.crt {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0.12) 0px,
+      rgba(0, 0, 0, 0.12) 1px,
+      rgba(0, 0, 0, 0) 1px,
+      rgba(0, 0, 0, 0) 3px
+    ),
+    radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.34) 100%);
+  mix-blend-mode: multiply;
+}
+
+#topbar {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 4;
+  display: flex;
+  gap: 6px;
+}
+
+.iconBtn {
+  position: relative;
+  min-width: 34px;
+  padding: 6px 7px;
+  border: 1px solid var(--line);
+  background: rgba(12, 9, 6, 0.72);
+  color: var(--ink-dim);
+  font-family: inherit;
+  font-size: 8px;
+  line-height: 1;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  transition: color 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+}
+
+.iconBtn:hover {
+  color: var(--amber-hi);
+  border-color: var(--amber);
+  background: rgba(30, 20, 10, 0.85);
+}
+
+.iconBtn.off {
+  color: var(--danger);
+  border-color: rgba(217, 75, 58, 0.6);
+}
+
+#touch {
+  position: absolute;
+  inset: auto 0 0 0;
+  z-index: 4;
+  display: none;
+  justify-content: space-between;
+  padding: 0 10px 10px;
+  pointer-events: none;
+}
+
+body.touch #touch {
+  display: flex;
+}
+
+.touchBtn {
+  width: 58px;
+  height: 58px;
+  display: grid;
+  place-items: center;
+  border: 2px solid rgba(232, 163, 61, 0.45);
+  background: rgba(12, 9, 6, 0.55);
+  color: rgba(255, 210, 122, 0.8);
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.touchBtn:active {
+  background: rgba(232, 163, 61, 0.28);
+  color: #fff0d0;
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background:
+    radial-gradient(circle at 50% 40%, rgba(232, 163, 61, 0.1), transparent 60%),
+    rgba(7, 5, 4, 0.78);
+}
+
+.overlay.hidden {
+  display: none;
+}
+
+.panel {
+  width: min(100%, 390px);
+  padding: 20px 18px;
+  border: 2px solid var(--amber);
+  background: var(--panel);
+  text-align: center;
+  box-shadow:
+    0 0 0 4px rgba(232, 163, 61, 0.1),
+    0 0 44px rgba(232, 163, 61, 0.16);
+}
+
+.kicker {
+  margin: 0 0 12px;
+  color: var(--amber);
+  font-size: 7px;
+  letter-spacing: 2px;
+  line-height: 1.6;
+}
+
+h1,
+h2 {
+  margin: 0;
+  color: var(--amber-hi);
+  text-shadow: 0 3px 0 var(--amber-dark);
+  letter-spacing: 2px;
+}
+
+h1 {
+  font-size: clamp(22px, 6.4vw, 38px);
+  line-height: 1.2;
+}
+
+h2 {
+  font-size: clamp(18px, 5vw, 28px);
+  line-height: 1.3;
+}
+
+.tagline {
+  margin: 12px 0 0;
+  color: var(--ink);
+  font-size: clamp(7px, 1.9vw, 10px);
+  line-height: 1.9;
+}
+
+.instructions {
+  margin: 16px 0 18px;
+  padding: 12px 0;
+  border-top: 1px dashed var(--line);
+  border-bottom: 1px dashed var(--line);
+}
+
+.instructions p {
+  margin: 6px 0;
+  color: var(--ink-dim);
+  font-size: clamp(6px, 1.7vw, 9px);
+  line-height: 1.8;
+}
+
+.instructions b {
+  color: var(--amber);
+  font-weight: normal;
+}
+
+.btn {
+  display: inline-block;
+  margin: 8px 4px 0;
+  padding: 12px 18px;
+  border: 2px solid var(--amber);
+  background: #1a120a;
+  color: var(--amber-hi);
+  font-family: inherit;
+  font-size: clamp(8px, 2vw, 11px);
+  line-height: 1;
+  letter-spacing: 1px;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--amber-dark);
+  transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.12s ease;
+}
+
+.btn:hover {
+  background: #2a1c0e;
+}
+
+.btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--amber-dark);
+}
+
+.btn.primary {
+  background: var(--amber);
+  color: #1a120a;
+  box-shadow: 0 3px 0 var(--amber-dark);
+}
+
+.btn.primary:hover {
+  background: var(--amber-hi);
+}
+
+.btn.ghost {
+  border-color: var(--line);
+  background: transparent;
+  color: var(--ink-dim);
+  box-shadow: none;
+}
+
+.btn.ghost:hover {
+  border-color: var(--amber);
+  color: var(--amber-hi);
+}
+
+.hint {
+  margin: 16px 0 0;
+  color: #8a7a63;
+  font-size: clamp(5px, 1.5vw, 8px);
+  line-height: 1.9;
+}
+
+.scoreRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--line);
+  font-size: clamp(7px, 1.9vw, 10px);
+}
+
+.scoreRow span {
+  color: var(--ink-dim);
+}
+
+.scoreRow strong {
+  color: var(--amber-hi);
+  font-weight: normal;
+  font-size: clamp(10px, 2.6vw, 14px);
+}
+
+.rank {
+  margin: 14px 0 0;
+  color: #6ee7b7;
+  font-size: clamp(7px, 1.9vw, 10px);
+  line-height: 1.7;
+  letter-spacing: 1px;
+}
+
+.rank.record {
+  color: var(--amber-hi);
+  animation: blink 0.9s steps(2, start) infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (max-height: 420px) {
+  .panel {
+    padding: 14px 14px;
+  }
+  .instructions {
+    margin: 10px 0 12px;
+    padding: 8px 0;
+  }
+  .tagline {
+    margin-top: 8px;
+  }
+}

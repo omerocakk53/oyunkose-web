@@ -1,13 +1,18 @@
 import { cn } from "@/lib/utils";
 
-const snake = new Set([62, 63, 64, 65, 66]);
-const head = 66;
-const food = 41;
-const cells = Array.from({ length: 108 }, (_, index) => index);
+const columns = 12;
+const rails = new Set([2, 5, 8]);
+const trainFront = new Set([88, 89, 90]);
+const trainBody = new Set([100, 101, 102]);
+const obstacle = new Set([29, 30]);
+const gold = new Set([62]);
+const coal = new Set([44]);
+const chimney = 77;
+const cells = Array.from({ length: columns * 9 }, (_, index) => index);
 
 export function Cabinet() {
   return (
-    <div className="relative mx-auto w-full max-w-[420px]">
+    <div className="relative mx-auto w-full max-w-[420px]" aria-hidden="true">
       <div className="pixel-panel rounded-xl bg-[#241f1a] p-3">
         <div className="rounded-lg border border-border bg-[#1b1815] px-4 py-3">
           <div className="flex items-center justify-between">
@@ -21,8 +26,8 @@ export function Cabinet() {
 
         <div className="mt-3 rounded-lg border border-border bg-[#0f0d0b] p-2">
           <div className="relative aspect-[4/3] overflow-hidden rounded-sm border border-border bg-[#0b0a08]">
-            <div className="absolute inset-0 screen-grid opacity-30" aria-hidden="true" />
-            <div className="absolute inset-0 scanlines opacity-60" aria-hidden="true" />
+            <div className="absolute inset-0 screen-grid opacity-30" />
+            <div className="absolute inset-0 scanlines opacity-60" />
 
             <div className="relative grid h-full w-full grid-cols-12 grid-rows-9 gap-px p-3">
               {cells.map((cell) => (
@@ -30,9 +35,13 @@ export function Cabinet() {
                   key={cell}
                   className={cn(
                     "rounded-[1px]",
-                    cell === head && "bg-primary",
-                    snake.has(cell) && cell !== head && "bg-primary/50",
-                    cell === food && "bg-foreground",
+                    rails.has(cell % columns) && "bg-[#3a2c1d]",
+                    coal.has(cell) && "bg-foreground/70",
+                    gold.has(cell) && "bg-primary",
+                    obstacle.has(cell) && "bg-[#a84e36]",
+                    cell === chimney && "bg-[#d8c7a3]",
+                    trainFront.has(cell) && "bg-primary",
+                    trainBody.has(cell) && "bg-primary/60",
                   )}
                 />
               ))}
@@ -56,14 +65,14 @@ export function Cabinet() {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <span className="font-pixel text-[7px] text-muted-foreground">CREDIT</span>
+            <span className="font-pixel text-[7px] text-muted-foreground">KREDİ</span>
             <span className="font-mono text-xs tabular text-foreground">01</span>
           </div>
         </div>
       </div>
 
       <div className="mt-2 flex items-center justify-between px-2 font-mono text-[10px] text-muted-foreground">
-        <span>YILAN · ARCADE</span>
+        <span>MAKASÇI · ARCADE</span>
         <span className="text-primary">1 JETON</span>
       </div>
     </div>
