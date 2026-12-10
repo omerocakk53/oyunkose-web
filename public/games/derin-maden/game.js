@@ -237,6 +237,7 @@
   let clock = 0;
   let bannerText = "";
   let bannerTimer = 0;
+  let introTimer = 0;
   let boonIndex = 0;
   let lastChip = 0;
 
@@ -399,6 +400,7 @@
     heldDirs = [];
     bannerText = "";
     bannerTimer = 0;
+    introTimer = 0;
     boonIndex = 0;
     lastChip = 0;
     best = OK.getBest();
@@ -410,8 +412,7 @@
   function startGame() {
     resetRun();
     running = true;
-    bannerText = "HEDEF: 144m";
-    bannerTimer = 2.2;
+    introTimer = 6;
   }
 
   function setBanner(value, duration = 1.5) {
@@ -432,6 +433,7 @@
     finished = true;
     running = false;
     action = null;
+    introTimer = 0;
     won = victory;
 
     const meters = depthMeters();
@@ -645,6 +647,11 @@
     }
 
     if (!running || finished) return;
+
+    if (introTimer > 0) {
+      introTimer = Math.max(0, introTimer - dt);
+      if (maxDepth >= 2) introTimer = Math.min(introTimer, 0.6);
+    }
 
     fuel = Math.max(0, fuel - (0.26 + maxDepth * 0.003) * dt);
     if (fuel <= 0) {
@@ -1010,7 +1017,11 @@
     OK.text(ctx, "SKOR", 10, 5, { size: 5, color: C.dim });
     OK.text(ctx, OK.pad(score, 6), 10, 11, { size: 9, color: C.ink });
 
-    OK.text(ctx, "DERİNLİK", W / 2, 5, { size: 5, color: C.dim, align: "center" });
+    OK.text(ctx, "DERİNLİK / HEDEF 144m", W / 2, 5, {
+      size: 5,
+      color: C.dim,
+      align: "center",
+    });
     OK.text(ctx, `${OK.pad(depthMeters(), 3)}m`, W / 2, 11, {
       size: 8,
       color: C.ink,
@@ -1051,6 +1062,11 @@
       color: ratio < 0.25 ? C.red : C.dim,
     });
 
+    const goalRatio = clamp(maxDepth / CORE_ROW, 0, 1);
+    OK.px(ctx, 10, PLAY_TOP - 4, W - 20, 2, "#1c130c");
+    OK.px(ctx, 10, PLAY_TOP - 4, (W - 20) * goalRatio, 2, goalRatio >= 1 ? C.tealHi : C.amber);
+    OK.px(ctx, W - 13, PLAY_TOP - 6, 3, 6, C.teal);
+
     if (combo > 1 && chainTimer > 0) {
       const badgeW = 64;
       OK.px(ctx, W / 2 - badgeW / 2, PLAY_TOP + 5, badgeW, 13, "rgba(8,6,4,0.82)");
@@ -1063,6 +1079,44 @@
       OK.px(ctx, W / 2 - 28, PLAY_TOP + 16, 56, 2, "rgba(255,210,122,0.18)");
       OK.px(ctx, W / 2 - 28, PLAY_TOP + 16, 56 * clamp(chainTimer / 3.4, 0, 1), 2, C.amber);
     }
+  }
+
+  function drawIntro() {
+    if (introTimer <= 0) return;
+    const alpha = clamp(introTimer * 1.4, 0, 1);
+    const boxW = 266;
+    const boxH = 58;
+    const boxX = (W - boxW) / 2;
+    const boxY = PLAY_TOP + 67;
+
+    ctx.globalAlpha = alpha;
+    OK.px(ctx, boxX, boxY, boxW, boxH, "rgba(8,6,4,0.9)");
+    OK.px(ctx, boxX, boxY, boxW, 1, "rgba(232,163,61,0.75)");
+    OK.px(ctx, boxX, boxY + boxH - 1, boxW, 1, "rgba(232,163,61,0.32)");
+    OK.px(ctx, boxX, boxY, 1, boxH, "rgba(232,163,61,0.55)");
+    OK.px(ctx, boxX + boxW - 1, boxY, 1, boxH, "rgba(232,163,61,0.55)");
+
+    OK.text(ctx, "AMAÇ", W / 2, boxY + 7, {
+      size: 6,
+      color: C.amber,
+      align: "center",
+    });
+    OK.text(ctx, "144m'deki ANA DAMAR'ı kır", W / 2, boxY + 18, {
+      size: 8,
+      color: C.amberHi,
+      align: "center",
+    });
+    OK.text(ctx, "AŞAĞI KAZ / CEVHER TOPLA", W / 2, boxY + 33, {
+      size: 5,
+      color: C.tealHi,
+      align: "center",
+    });
+    OK.text(ctx, "FENERİ DOLDUR / DERİNE İN", W / 2, boxY + 44, {
+      size: 5,
+      color: C.dim,
+      align: "center",
+    });
+    ctx.globalAlpha = 1;
   }
 
   function drawBanner() {
@@ -1086,6 +1140,7 @@
     drawLampGlow();
     drawPlayer();
     drawHud();
+    drawIntro();
     drawBanner();
     fx.draw(ctx);
     fx.end(ctx, shifted);

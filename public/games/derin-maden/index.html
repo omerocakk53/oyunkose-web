@@ -19,11 +19,176 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="../_shared/shell.css?v=20261210a" />
+    <style>
+      .goalCard {
+        margin: 12px 0 8px;
+        padding: 10px 12px;
+        border: 1px solid var(--amber);
+        background: rgba(232, 163, 61, 0.1);
+        text-align: left;
+      }
+
+      .goalLabel {
+        display: block;
+        margin-bottom: 5px;
+        color: var(--amber);
+        font-size: 6px;
+        letter-spacing: 2px;
+      }
+
+      .goalCard strong {
+        display: block;
+        color: var(--amber-hi);
+        font-size: 10px;
+        font-weight: normal;
+        line-height: 1.6;
+      }
+
+      .goalNote {
+        display: block;
+        margin-top: 4px;
+        color: var(--ink-dim);
+        font-size: 7px;
+        line-height: 1.7;
+      }
+
+      .menuNotes {
+        margin: 0 0 12px;
+        color: var(--ink-dim);
+        font-size: clamp(6px, 1.7vw, 9px);
+        line-height: 1.8;
+      }
+
+      .menuNotes b {
+        color: var(--amber);
+        font-weight: normal;
+      }
+
+      @media (max-width: 700px) {
+        #menu .panel {
+          padding: 10px 12px;
+        }
+
+        #menu .kicker {
+          margin-bottom: 6px;
+          font-size: 5px;
+        }
+
+        #menu h1 {
+          font-size: 18px;
+        }
+
+        #menu .tagline {
+          display: none;
+        }
+
+        .goalCard {
+          margin: 7px 0;
+          padding: 7px 9px;
+        }
+
+        .goalLabel {
+          margin-bottom: 3px;
+          font-size: 5px;
+        }
+
+        .goalCard strong {
+          font-size: 7px;
+          line-height: 1.5;
+        }
+
+        .goalNote {
+          margin-top: 2px;
+          font-size: 5px;
+          line-height: 1.5;
+        }
+
+        .menuNotes {
+          margin-bottom: 7px;
+          font-size: 5px;
+          line-height: 1.5;
+        }
+
+        #menu .btn {
+          margin-top: 4px;
+          padding: 8px 12px;
+          font-size: 8px;
+        }
+
+        #menu .hint {
+          margin-top: 6px;
+          font-size: 5px;
+        }
+      }
+
+      @media (max-height: 480px) {
+        #menu .panel {
+          padding: 9px 14px;
+        }
+
+        #menu .kicker {
+          display: none;
+        }
+
+        #menu h1 {
+          font-size: 22px;
+        }
+
+        #menu .tagline {
+          margin-top: 5px;
+          font-size: 6px;
+          line-height: 1.5;
+        }
+
+        .goalCard {
+          margin: 6px 0;
+          padding: 6px 9px;
+        }
+
+        .goalLabel {
+          margin-bottom: 3px;
+          font-size: 5px;
+        }
+
+        .goalCard strong {
+          font-size: 8px;
+          line-height: 1.5;
+        }
+
+        .goalNote {
+          margin-top: 2px;
+          font-size: 5px;
+          line-height: 1.5;
+        }
+
+        .menuNotes {
+          margin-bottom: 6px;
+          font-size: 5px;
+          line-height: 1.5;
+        }
+
+        #menu .btn {
+          margin-top: 4px;
+          padding: 8px 12px;
+          font-size: 8px;
+        }
+
+        #menu .hint {
+          margin-top: 5px;
+          font-size: 5px;
+        }
+      }
+    </style>
   </head>
   <body>
     <div id="shell">
       <div id="stage">
-        <canvas id="game" width="360" height="225" aria-label="Derin Maden oyun alanı"></canvas>
+        <canvas
+          id="game"
+          width="360"
+          height="225"
+          aria-label="Derin Maden oyun alanı. Amaç: 144 metre derindeki ana damarı kırmak."
+        ></canvas>
         <div class="crt" aria-hidden="true"></div>
 
         <div id="topbar">
@@ -46,14 +211,20 @@
           <div class="panel">
             <p class="kicker">OYUNKÖŞE · RETRO SERİ</p>
             <h1>DERİN MADEN</h1>
-            <p class="tagline">Feneri yak, damarları kaz. 144 metre aşağıdaki ana damarı bul.</p>
-            <div class="instructions">
-              <p><b>OK TUŞLARI</b> / <b>W A S D</b> ya da dokunmatik yön tuşlarıyla kaz</p>
-              <p>Taşa doğru basılı tut; matkap ilerlesin. Boş tünelde daha hızlı yürürsün</p>
-              <p>Aynı cevheri art arda kaz = <b>DAMAR</b> zinciri. Altın ve elmas derinlerde</p>
-              <p>Fener sönerse oyun biter. Yağ bidonları ve sandıklarla hazırlığını yap</p>
+            <p class="tagline">Aşağı kaz, fenerini koru ve 144 metre derindeki ana damarı kır.</p>
+            <div class="goalCard">
+              <span class="goalLabel">AMAÇ</span>
+              <strong>144m'deki ANA DAMAR'ı kır</strong>
+              <span class="goalNote">Aşağı kaz · cevher topla · fenerini doldur</span>
             </div>
-            <button id="startBtn" class="btn primary" type="button">MADENE İN</button>
+            <p class="menuNotes">
+              <b>OK TUŞLARI / WASD</b> veya dokunmatik yön tuşlarıyla kaz.
+              <b>Basılı tut</b>, matkap ilerlesin.
+            </p>
+            <p class="menuNotes">
+              Aynı cevheri art arda kaz = <b>DAMAR</b>. Fener biterse oyun biter.
+            </p>
+            <button id="startBtn" class="btn primary" type="button">AŞAĞI KAZMAYA BAŞLA</button>
             <p class="hint">
               REKOR <span id="menuBest">0</span> · EN DERİN <span id="menuDepth">0</span>m ·
               HEDEF 144m
@@ -85,6 +256,6 @@
     </div>
 
     <script src="../_shared/shell.js?v=20261210a"></script>
-    <script src="game.js?v=20261210a"></script>
+    <script src="game.js?v=20261210b"></script>
   </body>
 </html>
