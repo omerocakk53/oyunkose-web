@@ -19,7 +19,7 @@ Bu depo yalnızca **web** uygulamasını içerir. Katalog, skor, SEO ve analitik
 
 | Ana sayfa | Oyun sayfası |
 | --- | --- |
-| ![Ana sayfa](docs/home.png) | ![Makasçı oyun sayfası](docs/game.png) |
+| ![Ana sayfa](docs/home.png) | ![Kule Yığ oyun sayfası](docs/game.png) |
 
 | Yönetim paneli |
 | --- |
@@ -27,7 +27,7 @@ Bu depo yalnızca **web** uygulamasını içerir. Katalog, skor, SEO ve analitik
 
 ## Öne çıkanlar
 
-- **Özgün retro oyunlar**: Web'den çekilen/eski oyunlar kaldırıldı. Katalog, OyunKöşe'ye özel üretimlerle yeniden kuruluyor; ilk oyun **Makasçı** (ray-makas refleks oyunu).
+- **Özgün retro oyunlar**: Web'den çekilen/eski oyunlar kaldırıldı. Katalog, OyunKöşe'ye özel üretimlerle yeniden kuruldu: **Makasçı**, **Küp Birleştir**, **Tuğla Kır**, **Devre Yılanı**, **Kule Yığ** ve **Mayın Tarlası**. Tüm oyunlar ortak retro kabuk katmanını kullanır.
 - **Tek akışta oyun**: oyun sayfası, iframe içinde çalışır; skorlar `postMessage` köprüsüyle ana sayfaya ve API'ye taşınır.
 - **Halka açık 8-bit katman**: piksel tipografi, sınırlı amber vurgu, düşük yarıçaplı yüzeyler ve hareketsiz (gereksiz animasyonsuz) bir düzen.
 - **Yönetim paneli**: oyun ve kategori CRUD, skor moderasyonu, SEO kayıtları, yönlendirmeler, trafik panosu, reklam yerleşimleri, site ayarları ve denetim kaydı.
@@ -167,13 +167,18 @@ Tasarım ilkeleri [`heydamir/unslop`](https://github.com/heydamir/unslop) yakla�
 
 ## Oyunlar
 
-Web'den çekilen eski oyunlar kaldırıldı. Katalog, OyunKöşe'ye özel retro oyunlarla yeniden kuruluyor.
+Web'den çekilen eski oyunlar kaldırıldı. Katalog, OyunKöşe'ye özel retro oyunlarla yeniden kuruldu.
 
 | Oyun | Tür | Durum |
 | --- | --- | --- |
-| **Makasçı** | Ray-makas refleks / arcade | Yayında (pilot) |
+| **Makasçı** | Ray-makas refleks / arcade | Yayında |
+| **Küp Birleştir** | 2048 tarzı birleştirme / bulmaca | Yayında |
+| **Tuğla Kır** | Breakout / arcade | Yayında |
+| **Devre Yılanı** | Snake / arcade | Yayında |
+| **Kule Yığ** | Denge ve zamanlama / arcade | Yayında |
+| **Mayın Tarlası** | Mayın bulma / zeka | Yayında |
 
-Makasçı, `public/games/makasci/` altında bağımsız bir canvas oyunu olarak çalışır; harici oyun dosyası veya üçüncü taraf oyun varlığı içermez. Skorlar `postMessage` köprüsüyle ana sayfaya ve API'ye iletilir.
+Her oyun `public/games/<slug>/` altında bağımsız bir canvas oyunu olarak çalışır; harici oyun dosyası veya üçüncü taraf oyun varlığı içermez. Yeni oyunlar `public/games/_shared/shell.css` ve `shell.js` ortak katmanını kullanır; skorlar `postMessage` köprüsüyle ana sayfaya ve API'ye iletilir.
 
 
 ## Üretim
@@ -212,6 +217,7 @@ src/
     site.ts          → marka, firma ve ortam yapılandırması
   middleware.ts      → panel yönlendirmelerini uygular
 public/
+  games/_shared/     → ortak retro kabuk, skor köprüsü ve yardımcılar
   games/<slug>/      → bağımsız oyun dosyaları
 docs/                → banner ve ekran görüntüleri
 ```
