@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <title>Derin Maden — OyunKöşe</title>
+    <meta
+      name="description"
+      content="Derin Maden: fenerini yak, cevher damarlarını kaz ve 144 metre aşağıdaki ana damarı bul. OyunKöşe için özgün geliştirilen 8-bit maden oyunu."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../_shared/shell.css?v=20261210a" />
+  </head>
+  <body>
+    <div id="shell">
+      <div id="stage">
+        <canvas id="game" width="360" height="225" aria-label="Derin Maden oyun alanı"></canvas>
+        <div class="crt" aria-hidden="true"></div>
+
+        <div id="topbar">
+          <button id="muteBtn" class="iconBtn" type="button" aria-label="Sesi aç veya kapat">
+            SES
+          </button>
+          <button id="pauseBtn" class="iconBtn" type="button" aria-label="Oyunu duraklat">
+            II
+          </button>
+        </div>
+
+        <div id="dpad" class="dpad" aria-label="Yön tuşları">
+          <button class="up" data-dir="up" type="button" aria-label="Yukarı kaz">&#9650;</button>
+          <button class="left" data-dir="left" type="button" aria-label="Sola kaz">&#9664;</button>
+          <button class="down" data-dir="down" type="button" aria-label="Aşağı kaz">&#9660;</button>
+          <button class="right" data-dir="right" type="button" aria-label="Sağa kaz">&#9654;</button>
+        </div>
+
+        <section id="menu" class="overlay" aria-label="Oyun menüsü">
+          <div class="panel">
+            <p class="kicker">OYUNKÖŞE · RETRO SERİ</p>
+            <h1>DERİN MADEN</h1>
+            <p class="tagline">Feneri yak, damarları kaz. 144 metre aşağıdaki ana damarı bul.</p>
+            <div class="instructions">
+              <p><b>OK TUŞLARI</b> / <b>W A S D</b> ya da dokunmatik yön tuşlarıyla kaz</p>
+              <p>Taşa doğru basılı tut; matkap ilerlesin. Boş tünelde daha hızlı yürürsün</p>
+              <p>Aynı cevheri art arda kaz = <b>DAMAR</b> zinciri. Altın ve elmas derinlerde</p>
+              <p>Fener sönerse oyun biter. Yağ bidonları ve sandıklarla hazırlığını yap</p>
+            </div>
+            <button id="startBtn" class="btn primary" type="button">MADENE İN</button>
+            <p class="hint">
+              REKOR <span id="menuBest">0</span> · EN DERİN <span id="menuDepth">0</span>m ·
+              HEDEF 144m
+            </p>
+          </div>
+        </section>
+
+        <section id="over" class="overlay hidden" aria-label="Oyun sonu">
+          <div class="panel">
+            <p id="overKicker" class="kicker">MADEN KAPANDI</p>
+            <h2 id="overTitle">FENER SÖNDÜ</h2>
+            <div class="scoreRow"><span>SKOR</span><strong id="finalScore">0</strong></div>
+            <div class="scoreRow"><span>DERİNLİK</span><strong id="finalDepth">0m</strong></div>
+            <div class="scoreRow"><span>REKOR</span><strong id="finalBest">0</strong></div>
+            <p id="rankLine" class="rank">YENİ MADENCİ</p>
+            <button id="againBtn" class="btn primary" type="button">TEKRAR İN</button>
+          </div>
+        </section>
+
+        <section id="pause" class="overlay hidden" aria-label="Oyun duraklatıldı">
+          <div class="panel">
+            <p class="kicker">MADENCI MOLADA</p>
+            <h2>FENER BEKLEMEDE</h2>
+            <button id="resumeBtn" class="btn primary" type="button">DEVAM ET</button>
+            <button id="quitBtn" class="btn ghost" type="button">BAŞA DÖN</button>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <script src="../_shared/shell.js?v=20261210a"></script>
+    <script src="game.js?v=20261210a"></script>
+  </body>
+</html>

@@ -19,7 +19,7 @@ Bu depo yalnızca **web** uygulamasını içerir. Katalog, skor, SEO ve analitik
 
 | Ana sayfa | Oyun sayfası |
 | --- | --- |
-| ![Ana sayfa](docs/home.png) | ![Kule Yığ oyun sayfası](docs/game.png) |
+| ![Ana sayfa](docs/home.png) | ![Derin Maden oyun sayfası](docs/game.png) |
 
 | Yönetim paneli |
 | --- |
@@ -27,7 +27,7 @@ Bu depo yalnızca **web** uygulamasını içerir. Katalog, skor, SEO ve analitik
 
 ## Öne çıkanlar
 
-- **Özgün retro oyunlar**: Web'den çekilen/eski oyunlar kaldırıldı. Katalog, OyunKöşe'ye özel üretimlerle yeniden kuruldu: **Makasçı**, **Küp Birleştir**, **Tuğla Kır**, **Devre Yılanı**, **Kule Yığ** ve **Mayın Tarlası**. Tüm oyunlar ortak retro kabuk katmanını kullanır.
+- **Özgün retro oyunlar**: Web'den çekilen/eski oyunlar kaldırıldı. Katalog, OyunKöşe'ye özel üretimlerle yeniden kuruldu: **Makasçı**, **Derin Maden**, **Küp Birleştir**, **Tuğla Kır**, **Devre Yılanı**, **Kule Yığ** ve **Mayın Tarlası**. Tüm oyunlar ortak retro kabuk katmanını kullanır.
 - **Tek akışta oyun**: oyun sayfası, iframe içinde çalışır; skorlar `postMessage` köprüsüyle ana sayfaya ve API'ye taşınır.
 - **Halka açık 8-bit katman**: piksel tipografi, sınırlı amber vurgu, düşük yarıçaplı yüzeyler ve hareketsiz (gereksiz animasyonsuz) bir düzen.
 - **Yönetim paneli**: oyun ve kategori CRUD, skor moderasyonu, SEO kayıtları, yönlendirmeler, trafik panosu, reklam yerleşimleri, site ayarları ve denetim kaydı.
@@ -172,6 +172,7 @@ Web'den çekilen eski oyunlar kaldırıldı. Katalog, OyunKöşe'ye özel retro 
 | Oyun | Tür | Durum |
 | --- | --- | --- |
 | **Makasçı** | Ray-makas refleks / arcade | Yayında |
+| **Derin Maden** | Fener yakıtı ve derinlik riski / arcade | Yayında |
 | **Küp Birleştir** | 2048 tarzı birleştirme / bulmaca | Yayında |
 | **Tuğla Kır** | Breakout / arcade | Yayında |
 | **Devre Yılanı** | Snake / arcade | Yayında |
